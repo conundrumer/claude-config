@@ -39,26 +39,18 @@ Under `--permission-mode auto` in `-p`, the classifier aborts the session after 
 
 ## Isolation variants
 
-`CC_TOKEN` holds an OAuth token for CLI children. `CC_API_KEY` holds an Anthropic API key for direct API calls.
+`CC_API_KEY` holds an Anthropic API key for direct API calls.
 
 **Stock** — plain `claude -p "..."`. Inherits the user's full configuration: global and project CLAUDE.md, skills, plugins, memory, settings. For testing the real setup.
 
 **Clean** — no user or project configuration. The stock Claude Code system prompt and built-in tools remain.
 
 ```bash
-SCRATCH=$(mktemp -d)
-cd /tmp  # any directory without CLAUDE.md in or above it
-CLAUDE_CONFIG_DIR="$SCRATCH" \
-  CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 \
-  CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 \
-  CLAUDE_CODE_OAUTH_TOKEN="$CC_TOKEN" \
-  claude --disable-slash-commands -p "..."
+cd /tmp  # keeps cwd and git status out of the env block
+claude --safe-mode --disable-slash-commands -p "..."
 ```
 
-- `CLAUDE_CONFIG_DIR=<scratch>` — overrides `~/.claude` (skills, plugins, settings, global CLAUDE.md).
-- `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` — disables CLAUDE.md auto-discovery from the cwd hierarchy.
-- `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` — disables auto-memory loading.
-- `CLAUDE_CODE_OAUTH_TOKEN` (OAuth subscription) or `ANTHROPIC_API_KEY` (API key) — auth; keychain is unavailable with `CLAUDE_CONFIG_DIR` overridden.
+- `--safe-mode` — disables CLAUDE.md, memory files, custom skills, plugins, settings-file hooks, MCP servers, and custom agents. Admin-managed policy settings still apply.
 - `--disable-slash-commands` — disables skill invocation.
 
 **Stripped** — clean plus a nulled system prompt and zero tools. The closest the CLI gets to the raw model. Add to the clean recipe:
@@ -94,14 +86,12 @@ Other knobs:
 3. **Default permission mode silently auto-denies in `-p`.** No `control_request` is emitted for permission; denials surface only in `result.permission_denials`.
 4. **Caller-sent user messages are NOT echoed on stdout** unless `--replay-user-messages`.
 5. **`type:"user"` events on stdout are tool_result deliveries**, not caller-sent turns.
-6. **`--disable-slash-commands` disables invocation but leaves the skill catalog in the system prompt.** Hide the catalog with `CLAUDE_CONFIG_DIR=<scratch>`.
-7. **`CLAUDE_CONFIG_DIR` override loses keychain access.** Pair with `CLAUDE_CODE_OAUTH_TOKEN` (OAuth subscription) or `ANTHROPIC_API_KEY` (API key). The slots are distinct; an OAuth token in `ANTHROPIC_API_KEY` errors "Invalid API key."
-8. **Project `CLAUDE.md` auto-discovery from cwd is independent of `CLAUDE_CONFIG_DIR`.** Disable with `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`.
-9. **Skills resolve via `/skill-name` under `--bare`.** Full suppression needs `--disable-slash-commands`.
-10. **Leading `sleep` is blocked by the Bash tool.** To stall a tool call deterministically, wrap: `bash -c 'sleep N && ...'`.
-11. **`--system-prompt` appends to the SDK preamble instead of replacing it.** The result is `You are a Claude agent, built on Anthropic's Claude Agent SDK.<your text>`, concatenated with no separator. `""` leaves just the preamble line.
-12. **`--tools ""` leaves the LSP tool.** LSP injects outside the built-in set and ignores `CLAUDE_CODE_DISABLE_LSP`. Remove it with `--disallowedTools "LSP"`.
-13. **A context block with the account email and current date lands in the first user message** under every CLI isolation knob. Only the null variant avoids it.
+6. **Safe mode leaves the built-in skill catalog in the system prompt.** `--disable-slash-commands` blocks invocation without removing it; `--system-prompt ""` clears it.
+7. **Skills resolve via `/skill-name` under `--bare`.** Full suppression needs `--disable-slash-commands`.
+8. **Leading `sleep` is blocked by the Bash tool.** To stall a tool call deterministically, wrap: `bash -c 'sleep N && ...'`.
+9. **`--system-prompt` appends to the SDK preamble instead of replacing it.** The result is `You are a Claude agent, built on Anthropic's Claude Agent SDK.<your text>`, concatenated with no separator. `""` leaves just the preamble line.
+10. **`--tools ""` leaves the LSP tool.** LSP injects outside the built-in set and ignores `CLAUDE_CODE_DISABLE_LSP`. Remove it with `--disallowedTools "LSP"`.
+11. **A context block with the account email and current date lands in the first user message** under every CLI isolation knob. Only the null variant avoids it.
 
 ## References
 
