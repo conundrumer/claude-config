@@ -27,6 +27,7 @@ rsync -av --delete "$REPO_DIR/agents/" "$TARGET/agents/"
 # - Register the permission/idle Notification hook (Ping sound) if absent.
 # - Reconcile the UserPromptSubmit reminder hook to PROMPT_REMINDER.
 # - Point statusLine.command at the deployed status bar script.
+# - Suppress the Claude-Session trailer on commits and PRs.
 SETTINGS="$TARGET/settings.json"
 STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
 NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
@@ -71,6 +72,7 @@ if [ -f "$SETTINGS" ]; then
        else . end)
     | (if (.hooks.UserPromptSubmit | length) == 0 then del(.hooks.UserPromptSubmit) else . end)
     | .statusLine = ((.statusLine // {}) + {type: "command", command: $statusline_cmd})
+    | .attribution = ((.attribution // {}) + {sessionUrl: false})
   ' "$SETTINGS")
   if [ "$patched" != "$(cat "$SETTINGS")" ]; then
     printf '%s\n' "$patched" > "$SETTINGS"
