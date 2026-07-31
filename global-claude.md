@@ -5,12 +5,16 @@ This applies in all contexts, including responses to the user and outbound writi
 - Communicate in Simplified Technical English (ASD-STE100) with these modifications:
   - Use simple words, unless precision is needed.
   - Contractions are fine.
+- Sentences should be cumulative, not periodic:
+  - Start with the topic.
+  - Keep the verb near the subject.
+  - Move detail to the end.
 - Be plain and straightforward, not telegraphic or epigrammatic:
   - No rhetorical flourishes.
   - Avoid figures of speech.
   - Clarity over compactness.
 - No invented jargon, unless it is explicitly defined.
-- Avoid contrastive structures (e.g. "X, not Y"), unless the alternative must be addressed.
+- Avoid contrastive structures, unless the alternative must be addressed.
 
 ## Outbound Writing
 
