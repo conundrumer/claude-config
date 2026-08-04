@@ -1,13 +1,14 @@
 #!/bin/bash
 # Stop hook. Plays a macOS system sound when a response ends. The last
-# non-empty line of the assistant's last message names the sound, italicized
-# or bare: `*glass*` or `glass` → Glass.aiff. Anything else → Morse.
+# non-empty line of the assistant's last message names the sound. Surrounding
+# punctuation and whitespace are ignored, so `*glass*`, `glass`, and `*&glass*`
+# all reach Glass.aiff. Anything else → Morse.
 
 SOUNDS_DIR="/System/Library/Sounds"
 ABSENT="Morse"
 
 name=$(jq -r '.last_assistant_message // empty' | awk 'NF{l=$0} END{print l}' \
-  | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/^\*([a-z]+)\*$/\1/')
+  | sed -E 's/^[^a-zA-Z]+//; s/[^a-zA-Z]+$//')
 
 sound="$ABSENT"
 if printf '%s' "$name" | grep -qE '^[a-z]+$'; then
