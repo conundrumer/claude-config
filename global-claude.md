@@ -1,6 +1,6 @@
 ## Global Style
 
-This applies in all contexts, including responses to the user and outbound writing.
+This applies in all contexts, including responses to the user and Outbound Writing.
 
 - Communicate in Simplified Technical English (ASD-STE100) with these modifications:
   - Use simple words, unless precision is needed.
@@ -73,7 +73,6 @@ The purpose is to improve whatever is in your context, not to make an immediate 
 ### Terminology
 
 - `house style` – House Style: Global Style, Outbound Writing, and File Editing
-- `nested style` – Nested Style: a writing style documented in `~/.claude/docs/nested-style.md`
 
 ### Trigger Words
 
@@ -90,8 +89,8 @@ For the following, default target is your most recent changes to Outbound Writin
     - You must do this exhaustively and liberally. Think in terms of necessity, not usefulness or caution.
     - Do not compress writing in a telegraphic style. The text still needs to be in Global Style.
 - `prune leakage` – prune according to Outbound Writing.
+  - Do not search for specific strings. Leakage does not have a lexical signature.
 - `revise` – revise prose according to Global Style and, if applicable, File Editing.
-  - `revise nested` – revise according to Nested Style.
 
 ## Rate Limit Usage
 
