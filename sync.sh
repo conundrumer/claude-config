@@ -36,9 +36,10 @@ OLD_NOTIF_CMD="afplay /System/Library/Sounds/Ping.aiff"
 STATUSLINE_CMD="bash ~/.claude/scripts/statusline-command.sh"
 # UserPromptSubmit reminder injected into context on each prompt.
 # Set empty to disable; the next sync removes the hook.
+# Set CLAUDE_NO_HEADLINE=1 in the session env to suppress the reminder at runtime.
 PROMPT_REMINDER="Headline-Continuation: Answer, then think."
 PROMPT_MARKER="claude-config:prompt-reminder"
-PROMPT_CMD="echo '$PROMPT_REMINDER' # $PROMPT_MARKER"
+PROMPT_CMD="[ -n \"\${CLAUDE_NO_HEADLINE:-}\" ] || echo '$PROMPT_REMINDER' # $PROMPT_MARKER"
 if [ -f "$SETTINGS" ]; then
   patched=$(jq --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg prompt_cmd "$PROMPT_CMD" --arg prompt_marker "$PROMPT_MARKER" --arg reminder "$PROMPT_REMINDER" '
     def has_stop:
