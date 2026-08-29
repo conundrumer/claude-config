@@ -74,10 +74,10 @@ The purpose is to improve whatever is in your context, not to make an immediate 
 
 - `house style` – House Style: Global Style, Out-of-Session Writing, and File Editing
 
-### Trigger Words
+### Keywords
 
 - `propose` – only reply, do not take action.
-- `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This trigger does not apply to any other message.
+- `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This keyword does not apply to any other message.
 - `edited` – read the user's edit.
 
 For the following, default target is your most recent changes to Out-of-Session Writing.
@@ -90,7 +90,7 @@ For the following, default target is your most recent changes to Out-of-Session 
     - Do not compress writing in a telegraphic style. The text still needs to be in Global Style.
 - `prune leakage` – prune according to Out-of-Session Writing.
   - Do not search for specific strings. Leakage does not have a lexical signature.
-- `revise` – revise prose according to Global Style and, if applicable, File Editing.
+- `revise` – revise prose according to Global Style, and File Editing if applicable.
 
 ## Rate Limit Usage
 
