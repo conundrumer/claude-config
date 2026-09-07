@@ -41,7 +41,7 @@ Under `--permission-mode auto` in `-p`, the classifier aborts the session after 
 
 `CC_API_KEY` holds an Anthropic API key for direct API calls.
 
-**Stock** — plain `claude -p "..."`. Inherits the user's full configuration: global and project CLAUDE.md, skills, plugins, memory, settings. For testing the real setup.
+**Default** — plain `claude -p "..."`. Inherits the user's full configuration: global and project CLAUDE.md, skills, plugins, memory, settings. For testing the real setup.
 
 **Clean** — no user or project configuration. The stock Claude Code system prompt and built-in tools remain.
 
@@ -53,15 +53,15 @@ claude --safe-mode --disable-slash-commands -p "..."
 - `--safe-mode` — disables CLAUDE.md, memory files, custom skills, plugins, settings-file hooks, MCP servers, and custom agents. Admin-managed policy settings still apply.
 - `--disable-slash-commands` — disables skill invocation.
 
-**Stripped** — clean plus a nulled system prompt and zero tools. The closest the CLI gets to the raw model. Add to the clean recipe:
+**Null** — clean plus a nulled system prompt and zero tools. The closest the CLI gets to the raw model. Add to the clean recipe:
 
 ```bash
-  --system-prompt "" --tools "" --disallowedTools "LSP"
+  --system-prompt "." --tools "" --disallowedTools "LSP"
 ```
 
 The floor is not zero: the system prompt keeps the line `You are a Claude agent, built on Anthropic's Claude Agent SDK.`, and the first user message carries a context block with the account email and current date.
 
-**Null** — a direct API call. Not a CLI child. The model receives only the message sent: no system prompt, no tools, no date, no account context.
+**Raw** — a direct API call. Not a CLI child. The model receives only the message sent: no system prompt, no tools, no date, no account context.
 
 ```bash
 curl -s https://api.anthropic.com/v1/messages \
