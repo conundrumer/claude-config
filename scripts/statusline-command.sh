@@ -103,7 +103,7 @@ if [ -n "$transcript" ] && [ -f "$transcript" ]; then
 fi
 
 # --- Usage limits (5-hour and 7-day) from statusline JSON (v2.1.80+) ---
-USAGE_CACHE="$HOME/.claude/usage.json"
+USAGE_CACHE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/usage.json"
 
 usage_5h=""
 usage_7d=""
@@ -146,7 +146,7 @@ fi
 # while the cache is fresh. The statusline stdin JSON does not carry
 # model-scoped windows (anthropics/claude-code#77846), so this is the only
 # source for Fable usage.
-API_CACHE="$HOME/.claude/usage-api.json"
+API_CACHE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/usage-api.json"
 ( bash "$HOME/.claude/scripts/fetch-usage-api.sh" >/dev/null 2>&1 & )
 
 usage_fable=""

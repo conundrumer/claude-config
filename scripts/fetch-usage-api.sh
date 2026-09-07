@@ -1,19 +1,23 @@
 #!/bin/bash
 # Fetches account usage from the Claude OAuth usage API and caches it at
-# ~/.claude/usage-api.json as {"fetched_at": epoch, "data": <raw response>}.
-# Skips the network call while the cache is younger than TTL_SECONDS.
-# Pass --force to fetch regardless of cache age.
+# <config dir>/usage-api.json as {"fetched_at": epoch, "data": <raw response>}.
+# The config dir is CLAUDE_CONFIG_DIR when set, else ~/.claude; the account
+# read is the one logged into that dir. Skips the network call while the cache
+# is younger than TTL_SECONDS. Pass --force to fetch regardless of cache age.
 #
 # The API is undocumented and the response shape can change. Consumers
 # should parse defensively.
 #
-# Token source: macOS keychain item "Claude Code-credentials", with
-# ~/.claude/.credentials.json as fallback. The token is read into a
+# Token source: the macOS keychain item Claude Code keeps for the config dir
+# ("Claude Code-credentials" for the default dir, else suffixed with the first
+# 8 hex digits of the sha256 of the CLAUDE_CONFIG_DIR string), with
+# <config dir>/.credentials.json as fallback. The token is read into a
 # variable and never written to disk.
 
 set -o pipefail
 
-CACHE="$HOME/.claude/usage-api.json"
+DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+CACHE="$DIR/usage-api.json"
 TTL_SECONDS=300
 ENDPOINT="https://api.anthropic.com/api/oauth/usage"
 
@@ -25,16 +29,21 @@ if [ "$1" != "--force" ] && [ -f "$CACHE" ]; then
     fi
 fi
 
+service="Claude Code-credentials"
+if [ -n "$CLAUDE_CONFIG_DIR" ]; then
+    service="$service-$(printf %s "$CLAUDE_CONFIG_DIR" | shasum -a 256 | cut -c1-8)"
+fi
+
 creds=""
 if [[ "$OSTYPE" == "darwin"* ]]; then
-    creds=$(security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null)
+    creds=$(security find-generic-password -s "$service" -w 2>/dev/null)
 fi
-if [ -z "$creds" ] && [ -f "$HOME/.claude/.credentials.json" ]; then
-    creds=$(cat "$HOME/.claude/.credentials.json")
+if [ -z "$creds" ] && [ -f "$DIR/.credentials.json" ]; then
+    creds=$(cat "$DIR/.credentials.json")
 fi
 token=$(echo "$creds" | jq -r '.claudeAiOauth.accessToken // empty' 2>/dev/null)
 if [ -z "$token" ]; then
-    echo "fetch-usage-api: no OAuth token available" >&2
+    echo "fetch-usage-api: no OAuth token available for $DIR" >&2
     exit 1
 fi
 
@@ -55,5 +64,6 @@ if ! jq -e . "$tmp" >/dev/null 2>&1; then
     exit 1
 fi
 
+mkdir -p "$DIR"
 jq --argjson t "$(date +%s)" '{fetched_at: $t, data: .}' "$tmp" > "$tmp.wrapped" \
     && mv "$tmp.wrapped" "$CACHE"
