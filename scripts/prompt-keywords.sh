@@ -5,6 +5,13 @@
 
 prompt=$(jq -r '.prompt // empty')
 
+# Synthetic messages, such as task notifications and slash command expansions,
+# arrive on this hook too, and those open with a tag. A quoted line opens with
+# ">". Neither is a directive from the user, so skip both.
+case $prompt in
+  '<'*|'>'*) exit 0 ;;
+esac
+
 has_keyword() {
   printf '%s' "$prompt" | grep -qiE "(^|[^[:alnum:]_])$1([^[:alnum:]_]|$)"
 }
