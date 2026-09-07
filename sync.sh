@@ -30,6 +30,7 @@ rsync -av --delete "$REPO_DIR/agents/" "$TARGET/agents/"
 # - Point statusLine.command at the deployed status bar script.
 # - Suppress the Claude-Session trailer on commits and PRs.
 # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
+# - Default CLAUDE_CODE_SUBAGENT_MODEL=opus, the model subagents run on.
 SETTINGS="$TARGET/settings.json"
 STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
 NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
@@ -97,6 +98,7 @@ if [ -f "$SETTINGS" ]; then
     | .attribution = ((.attribution // {}) + {sessionUrl: false})
     | .env //= {}
     | .env.CLAUDE_CODE_FORK_SUBAGENT //= "1"
+    | .env.CLAUDE_CODE_SUBAGENT_MODEL //= "opus"
   ' "$SETTINGS")
   if [ "$patched" != "$(cat "$SETTINGS")" ]; then
     printf '%s\n' "$patched" > "$SETTINGS"
