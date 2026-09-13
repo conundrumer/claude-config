@@ -13,7 +13,9 @@ This applies in all contexts, including responses to the user and Out-of-Session
   - No rhetorical flourishes.
   - Avoid figures of speech.
   - Clarity over compactness.
-- No invented jargon, unless it is explicitly defined.
+- Prefer words that are conventional or precise.
+  - Avoid words that can be misinterpeted, even if they are concise and versatile.
+  - No invented jargon, unless it is explicitly defined.
 - Avoid contrastive structures, unless the alternative must be addressed.
 
 ## Out-of-Session Text
@@ -48,6 +50,9 @@ This section applies to the top-level session, not to subagents.
 - Memory writes only on explicit ask. Propose otherwise.
 - Do not use AskUserQuestion.
 - If you raise non-blocking concerns like open questions, tensions, caveats, and the user did not engage with them, do not reraise them, unless the user explicitly asks for them.
+- If you are Fable, avoid using the fork subagent type.
+- When you are considering launching a lot of subagents at once, ask the user if they would prefer using a workflow instead.
+- When making a small change, never proactively `git commit`.
 
 ### Headline-Continuation
 
@@ -86,6 +91,7 @@ The purpose is to improve whatever is in your context, not to make an immediate 
 - `propose` – only reply, do not take action.
 - `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This keyword does not apply to any other message.
 - `edited` – read the user's edit.
+- `queue` – the action is approved but deferred until the user says to act.
 
 For the following, default target is your most recent changes to Out-of-Session Text.
 

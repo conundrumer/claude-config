@@ -12,7 +12,6 @@ The text after `/settle` identifies one decision: a question asked in the conver
 
 The default is the option that applies unless the user rules otherwise. Rules for choosing it:
 
-- When the user has stated a position, make it the default.
 - Check a reported problem against the version on which it was observed.
     - When a change since the observation explains the difference, make the default that the change resolves the report.
 - Look for a general option, one that resolves the decision and other instances of the same question. When one exists, make it the default, and list the specific option after it.
@@ -25,11 +24,11 @@ When `/settle` follows a proposal you already made, settle again from scratch. D
 
 ## Reasons
 
-A ground is a source that is quotable or checkable. A conditional reason depends on a condition that no ground establishes.
+A ground is a source that is checkable. A conditional reason depends on a condition that no ground establishes. A reason with no ground must state its assumptions.
 
 - Before stating a reason, verify each claim that it depends on.
-- Do not state a conditional reason whose condition a ground rules out.
-- Do not rest the default on a conditional reason.
+- Do not state a conditional reason or assumption that is ruled out by a ground.
+- Do not rest the default on a conditional reason or assumption.
 
 ## Discretion
 
@@ -54,12 +53,14 @@ The discretion level is how much room the default took beyond what the grounds d
         - **For:** <a reason>
             - <the reason's ground>
         - **For:** <a reason>
-        - **Against:** <a reason>
             - <the reason's ground>
-    2. **<label>.** <the option's action>
-        - **For:** <a reason>
         - **Against:** <a reason>
             - Given <condition>. <likelihood>.
+    2. **<label>.** <the option's action>
+        - **For:** <a reason>
+            - <the reason's ground>
+        - **Against:** <a reason>
+            - Assumption: <assumption>
 ```
 
 - Order decisions by dependency, then by discretion level ascending.
