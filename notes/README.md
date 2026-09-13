@@ -40,7 +40,7 @@ The three files below converge on a methodological finding: **concrete positive 
 Come from `let's lift X` sessions (see global CLAUDE.md).
 
 - [Posture dev](posture-dev.md) — How the `lift` posture emerged.
-- [Dialectic dev](dialectic-dev.md) — How the dialectic framework emerged. Pair with `skills/dialectic/`.
+- [Dialectic dev](dialectic-dev.md) — How the dialectic framework emerged.
 - [Experiment process](experiment-process.md) — How we run framework-development experiments using subagents and the `claude` CLI. Treatment + control, n=1 acceptable.
 
 ## Experiment note format
