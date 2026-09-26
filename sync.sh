@@ -6,26 +6,20 @@ REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 # deployed commands still run the scripts under ~/.claude/scripts.
 TARGETS=("$HOME/.claude" "$HOME/.claude-console")
 
+# Build the deployed CLAUDE.md: drop the maintainer comments (HTML comments)
+# and collapse the blank lines they leave behind.
+BUILT_CLAUDE="$(mktemp)"
+perl -0pe 's/[ \t]*<!--.*?-->\n?//gs; s/\n{3,}/\n\n/g; s/\A\n+//; s/\n+\z/\n/' "$REPO_DIR/global-claude.md" > "$BUILT_CLAUDE"
+trap 'rm -f "$BUILT_CLAUDE"' EXIT
+
 deploy() {
   local TARGET="$1"
 
-  rsync -av "$REPO_DIR/global-claude.md" "$TARGET/CLAUDE.md"
-
-  mkdir -p "$TARGET/docs"
-  rsync -av "$REPO_DIR/docs/" "$TARGET/docs/"
+  rsync -av "$BUILT_CLAUDE" "$TARGET/CLAUDE.md"
 
   mkdir -p "$TARGET/scripts"
   rsync -av "$REPO_DIR/scripts/" "$TARGET/scripts/"
   chmod +x "$TARGET/scripts"/*.sh
-
-  mkdir -p "$TARGET/skills"
-  for skill in "$REPO_DIR/skills"/*/; do
-    name=$(basename "$skill")
-    rsync -av --delete "$skill" "$TARGET/skills/$name/"
-  done
-
-  mkdir -p "$TARGET/agents"
-  rsync -av --delete "$REPO_DIR/agents/" "$TARGET/agents/"
 
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
   # - Register the notification-sound Stop hook if absent.
