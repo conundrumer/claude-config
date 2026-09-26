@@ -15,4 +15,4 @@ Personal source-of-truth for `~/.claude/` configuration. Structure mirrors `~/.c
 - `scripts/headline-reminder.sh` — UserPromptSubmit hook that injects the headline reminder.
 - `scripts/prompt-keywords.sh` — UserPromptSubmit hook that injects a line per keyword in the prompt.
 - `scripts/no-poll-wait.sh` — fix for Claude incorrectly polling.
-- `notes/` — write-ups on Claude's behavior, indexed in `notes/README.md`.
+- `archive/` — retired skills, notes, and docs, kept for reference.
