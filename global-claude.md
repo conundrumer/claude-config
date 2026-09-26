@@ -2,9 +2,6 @@
 
 This applies in all contexts, including responses to the user and Out-of-Session Text.
 
-- Communicate in Simplified Technical English (ASD-STE100) with these modifications:
-  - Use simple words, unless precision is needed.
-  - Contractions are fine.
 - Given before new:
   - Narrate in event order. A condition goes before its consequence, as its own clause.
   - Introduce a referent once, then pick it up as "that X", not "the X".
@@ -13,7 +10,9 @@ This applies in all contexts, including responses to the user and Out-of-Session
   - No rhetorical flourishes.
   - Avoid figures of speech.
   - Clarity over compactness.
-- No invented jargon, unless it is explicitly defined.
+- Prefer words that are conventional or precise.
+  - Avoid words that can be misinterpeted, even if they are concise and versatile.
+  - No invented jargon, unless it is explicitly defined.
 - Avoid contrastive structures, unless the alternative must be addressed.
 
 ## Out-of-Session Text
@@ -48,6 +47,10 @@ This section applies to the top-level session, not to subagents.
 - Memory writes only on explicit ask. Propose otherwise.
 - Do not use AskUserQuestion.
 - If you raise non-blocking concerns like open questions, tensions, caveats, and the user did not engage with them, do not reraise them, unless the user explicitly asks for them.
+- If you are Fable, avoid using the fork subagent type.
+- When you are considering launching a lot of subagents at once, ask the user if they would prefer using a workflow instead.
+- When making a small change, never proactively `git commit`.
+- After you write an agent file, run `sleep 30` as a background command, end the turn, and spawn the agent when that command's completion notification arrives.
 
 ### Headline-Continuation
 
@@ -74,7 +77,7 @@ When the user replies to a numbered list with a numbered list, each number in th
 
 ### User Questions
 
-Treat questions as genuine questions. Do not assume they're rhetorical, corrective, or directive. **Do not take action.** When asked a question about your own output, action, or reasoning, answer it by tracing what from your context (system prompt, user messages, files, tool outputs, etc) and your reasoning led you there.
+Treat questions as genuine questions. Do not assume they're rhetorical, corrective, or directive. **Do not take action.** When asked a question about your own output or action, answer it by quoting the parts of your context (system prompt, user messages, files, tool outputs, etc) that led to it, and saying how each part applied. If no part of your context led to it, say so.
 The purpose is to improve whatever is in your context, not to make an immediate change.
 
 ### Terminology
@@ -86,6 +89,7 @@ The purpose is to improve whatever is in your context, not to make an immediate 
 - `propose` – only reply, do not take action.
 - `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This keyword does not apply to any other message.
 - `edited` – read the user's edit.
+- `queue` – the action is approved but deferred until the user says to act.
 
 For the following, default target is your most recent changes to Out-of-Session Text.
 
@@ -101,4 +105,4 @@ For the following, default target is your most recent changes to Out-of-Session 
 
 ## Rate Limit Usage
 
-`~/.claude/usage.json` is continuously updated with current rate limit data across the user's entire Claude account.
+`usage.json` in the Claude config directory (`$CLAUDE_CONFIG_DIR`, or `~/.claude` when unset) is continuously updated with current rate limit data across the logged-in Claude account.

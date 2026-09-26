@@ -35,6 +35,10 @@ The three files below converge on a methodological finding: **concrete positive 
 - [Spec over-prescription](spec-overprescription.md) — Peer-register CLAUDE.md addition is one of three co-load-bearing rules that suppress meta-rule reflex on spec edits; the addition alone is insufficient.
 - [Recuse over-recusal](recuse-over-recusal.md) — The auditor-side mirror: a screen defined by an inferred property over-flags clean prompts; a concrete-artifact target clears them. Replicating the negatives exposed the cascade.
 
+### Harness behavior
+
+- [Agent live reload](agent-live-reload.md) — Changes to `.claude/agents/*.md` take effect at the first main-loop turn boundary after detection, which took 16–27 s. This applies to the Agent tool and to workflow `agentType`. A background-task notification is sufficient as a turn boundary. A workflow can't use an agent file that it writes itself.
+
 ## Logs
 
 Come from `let's lift X` sessions (see global CLAUDE.md).
