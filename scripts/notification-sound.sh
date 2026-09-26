@@ -1,6 +1,8 @@
 #!/bin/bash
-# Stop hook. Plays a macOS system sound when a response ends. The last
-# non-empty line of the assistant's last message names the sound. Surrounding
+# description: Stop hook. Plays the macOS system sound named on the last line of the response.
+# source: ["../global-claude.md#session-interaction"]
+#
+# The last non-empty line of the assistant's last message names the sound. Surrounding
 # punctuation and whitespace are ignored, so `*glass*`, `glass`, and `*&glass*`
 # all reach Glass.aiff. Anything else → Morse.
 

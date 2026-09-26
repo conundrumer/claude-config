@@ -1,5 +1,8 @@
 #!/bin/bash
-# claude code status bar that shows:
+# description: Claude Code status bar. Also writes usage.json in the config dir.
+# source: ["../global-claude.md#rate-limit-usage"]
+#
+# Shows:
 # - current directory and git branch
 # - current model
 # - context usage %

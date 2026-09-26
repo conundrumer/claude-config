@@ -1,0 +1,38 @@
+---
+description: Format of the front matter in this repo's files.
+target: ["scripts/*.sh", "sync.sh", "global-claude.md", "reports/*.md"]
+---
+
+Fields, in this order. Paths are JSON arrays, relative to the file. A path can end in `#heading-slug`.
+
+- `description`
+- `requires` — read first
+- `source` — what this file implements
+- `target` — where this file's output goes
+
+## Script
+
+```bash
+#!/bin/bash
+# description: UserPromptSubmit hook. Prints the headline reminder.
+# source: ["../global-claude.md#headline-continuation"]
+#
+# Prose header continues here.
+```
+
+## Rule in global-claude.md
+
+```markdown
+- The rule.
+  <!--
+  Added 2026-06-07. Opus 4.8, CC 2.1.168 (read).
+  Why: ...
+  Evidence: ...
+  -->
+```
+
+`read`: from the session where the rule was made. `inferred`: from the date. `sync.sh` strips these comments on deploy. The script that implements a rule names the rule in its `source`, so the rule doesn't name the script.
+
+## Report
+
+A file in `reports/` is left as written. It has a `description` and no edges, and it links to the files it concerns.

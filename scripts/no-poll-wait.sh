@@ -1,7 +1,8 @@
 #!/bin/bash
-# PreToolUse hook for Bash and Monitor. Denies calls whose purpose is a timed
-# wait or a poll loop for harness-tracked work, so the agent ends its turn and
-# lets the harness re-invoke it.
+# description: PreToolUse hook for Bash and Monitor. Denies timed waits and poll loops on harness-tracked work.
+# source: ["../global-claude.md#session-interaction"]
+#
+# Denying the wait makes the agent end its turn, so the harness can re-invoke it.
 #
 # A wait on something the harness does not track is allowed when the call
 # states that condition:

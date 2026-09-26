@@ -1,6 +1,8 @@
 #!/bin/bash
-# Fetches account usage from the Claude OAuth usage API and caches it at
-# <config dir>/usage-api.json as {"fetched_at": epoch, "data": <raw response>}.
+# description: Fetches account usage from the Claude OAuth usage API and caches it.
+# source: ["../global-claude.md#rate-limit-usage"]
+#
+# The cache is <config dir>/usage-api.json as {"fetched_at": epoch, "data": <raw response>}.
 # The config dir is CLAUDE_CONFIG_DIR when set, else ~/.claude; the account
 # read is the one logged into that dir. Skips the network call while the cache
 # is younger than TTL_SECONDS. Pass --force to fetch regardless of cache age.

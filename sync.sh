@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# description: Deploys this repo into the Claude config dirs and patches their settings.json.
+
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"

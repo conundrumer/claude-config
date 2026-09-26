@@ -1,7 +1,5 @@
 <!--
-Comments in this file are for the maintainer. sync.sh strips them from the deployed CLAUDE.md.
-Each rule has one comment: when it was added, the model and Claude Code version in use, why, evidence, and the script that implements it.
-"read" means the model and version come from the session where the rule was made. "inferred" means they come from the date.
+Comments in this file are for the maintainer. CLAUDE.md in this repo describes them.
 -->
 
 ## Global Style
@@ -18,7 +16,7 @@ Why: no source found.
   - Between cause and effect, leave no event out. A long chain goes in a numbered list, one event per item.
   <!--
   Added 2026-08-29. Fable 5, CC 2.1.251 (read). Replaced "Sentences should be cumulative, not periodic" (2026-07-30, Fable 5).
-  Why: the cumulative rule did not do enough. This unpacks archive/notes/given-new-contract.md, whose three breach types (order, referents, inference load) map to the three sub-bullets. The user asked for a light seed, not the whole contract.
+  Why: the cumulative rule did not do enough. This unpacks archive/notes/given-new-contract.md, whose three breach types (order, referents, inference load) map to the three sub-bullets. The user asked for a light seed.
   Evidence: three drafts were checked by asking a clean Opus how it read each one. The final draft fixed the four misses of the first. No user-judged test.
   -->
 - Be plain and straightforward:
@@ -40,9 +38,9 @@ Why: no source found.
   -->
 - Avoid contrastive structures, unless the alternative must be addressed.
   <!--
-  Added 2026-04-17. Opus 4.7, CC 2.1.112 (inferred). Original had a longer text plus one BAD/GOOD example; cut to one line 2026-06-03.
-  Why: "not X, but Y" used for emphasis with no real alternative in play, 18 times in one five-turn conversation. See archive/notes/negative-parallelism.md.
-  Evidence: with the example, 62% fewer instances in simulation and 44% in one live run. The rule text alone gave about 30%. The example is gone and nothing was measured after. The failure recurred in later sessions.
+  Added 2026-04-17. Opus 4.7, CC 2.1.112 (inferred).
+  Why: "not X, but Y" used for emphasis with no real alternative in play (archive/notes/negative-parallelism.md).
+  Evidence: with a BAD/GOOD example, 62% fewer instances in simulation and 44% in one live run. The rule text alone gave about 30%. The example was cut 2026-06-03 and nothing was measured after. The failure recurred in later sessions.
   -->
 
 ## Out-of-Session Text
@@ -65,8 +63,7 @@ When writing Out-of-Session Text, think about who the intended reader is, and wr
 <!--
 Added 2026-04-21 as the edit-leakage rule with BAD/GOOD examples. Opus 4.7, CC 2.1.116 (inferred). Reader-based form 2026-06-03. "Unchanged" item 2026-06-07, Opus 4.8, CC 2.1.162 (read).
 Why: edited skill files kept "does not X" clauses about removed or sibling content (archive/notes/edit-leakage.md). A shipped role file named terms its reader never sees. The "unchanged" item came after the user asked "why are you keeping this? are you including it bc i asked about it?"
-Evidence: the original edit rule gave 0/3 leaks against 3/3 in control, N=3. The reader-based form and the session-leakage half are untested. archive/notes/session-leakage-detection.md lists leak shapes.
-Impl: prompt-keywords.sh, through the prune line.
+Evidence: the original edit rule gave 0/3 leaks against 3/3 in control, N=3. The reader-based form and the session-leakage half are untested. See also archive/notes/session-leakage-detection.md.
 -->
 
 ## Maintained Text
@@ -88,7 +85,7 @@ Why: the rules also apply to editable text that isn't in files.
   - Avoid ordinals in lists and headings, unless the items must be ordered or indexable.
   - Avoid list lead-ins that pin the count or the membership.
   <!--
-  Parent rule and the general restatement line added 2026-09-07. Fable 5, CC 2.1.251 (read). The three instances date from 2026-06-07, Opus 4.8 (inferred); the restatement line then read "File references should not restate the contents of the files."
+  Parent rule and the general restatement line added 2026-09-07. Fable 5, CC 2.1.251 (read). The three instances date from 2026-06-07, Opus 4.8 (inferred).
   Why: a docstring restated its own function's exclusion list. Claude's staleness frame was only "restates another file", so it missed the case. The user: "Text that references other text should not restate the contents", and "dont overfit". Ordinals and lead-ins: no source found.
   Evidence: cited by name often in review requests. Untested. The user once accepted a count lead-in.
   -->
@@ -99,7 +96,7 @@ This section applies to the top-level session, not to subagents.
 <!--
 Added 2026-09-07. Fable 5.1, CC 2.1.263 (inferred).
 Why: no source states it. Related: console workers should keep house style but not do Headline-Continuation; a self-audit fork kept thinking it was the main agent.
-Impl: headline-reminder.sh does not filter subagents. CLAUDE_NO_HEADLINE disables it.
+headline-reminder.sh does not filter subagents.
 -->
 
 - Start every message with a kaomoji between a pair of double backticks.
@@ -111,7 +108,7 @@ Impl: headline-reminder.sh does not filter subagents. CLAUDE_NO_HEADLINE disable
   <!--
   Added 2026-04-29 as an HTML comment marker. Opus 4.7, CC 2.1.123 (read). Name list 2026-05-09, after Claude invented names like "click" that fell through. "morse" removed 2026-05-27 when Morse became the fallback. Italic last line 2026-06-22 (Fable 5) when the HTML comment stopped being hidden. "Literal asterisk characters" 2026-09-07, Opus 5, CC 2.1.252 (read), after Claude emitted HTML entities for the asterisks.
   Why: the user wanted a notification sound that Claude chooses, written as a marker they don't have to read.
-  Impl: notification-sound.sh (Stop hook) takes the last non-empty line, strips leading and trailing non-letters, and falls back to Morse. Each wording change followed a marker the script could not parse.
+  Each wording change followed a marker notification-sound.sh could not parse.
   -->
 - Memory writes only on explicit ask. Propose otherwise.
   <!--
@@ -133,7 +130,7 @@ Impl: headline-reminder.sh does not filter subagents. CLAUDE_NO_HEADLINE disable
   <!--
   Added 2026-09-25. Fable 5.1, CC 2.1.267 (read).
   Why: a fork runs on the parent's model and ignores CLAUDE_CODE_SUBAGENT_MODEL, so a Fable fork spends the Fable weekly window. Other subagent types run on Opus.
-  Impl: sync.sh sets CLAUDE_CODE_SUBAGENT_MODEL=opus and CLAUDE_CODE_FORK_SUBAGENT=1.
+  Related: the subagent model and fork settings in sync.sh.
   -->
 - When you are considering launching a lot of subagents at once, ask the user if they would prefer using a workflow instead.
   <!--
@@ -148,8 +145,8 @@ Impl: headline-reminder.sh does not filter subagents. CLAUDE_NO_HEADLINE disable
 - After you write an agent file, wait for the harness to reload it before you spawn it: start a background command that waits 30 seconds, led by the statement `: 'unattended-wait: agent file reload';`, end the turn, and spawn the agent when that command's completion notification arrives.
   <!--
   Added 2026-09-25. Opus 5.5, CC 2.1.282 (read).
-  Why: a spawn uses the agent registry as it was at the start of the turn. A change is detected after 18 to 24 s and applied at the next turn boundary. A background-task notification is a turn boundary. See archive/notes/agent-live-reload.md. The user: "restarting makes this whole thing not autonomous".
-  Impl: no-poll-wait.sh blocks a background wait unless the command leads with the unattended-wait statement. The gate also matches the wait command's name inside heredocs, so this rule avoids naming it.
+  Why: an agent file change applies at the next turn boundary after the harness detects it, and a background-task notification is a turn boundary (archive/notes/agent-live-reload.md). The user: "restarting makes this whole thing not autonomous".
+  no-poll-wait.sh also matches the wait command's name inside heredocs, so this rule avoids naming it.
   Check on a new CC version: edit a probe agent and spawn it in the same turn. If the spawn sees the change, drop this rule.
   -->
 
@@ -165,10 +162,9 @@ This applies for all tasks, except for when you are already giving a short respo
 The continuation is a no-op, not an action.
 
 <!--
-Added 2026-06-07. Opus 4.8, CC 2.1.168 (read). Unchanged since.
+Added 2026-06-07. Opus 4.8, CC 2.1.168 (read).
 Why: from the ToolSearch no-op "pump" in the selfaudit project. The user wanted the tldr first, then the full response: "stating the one important thing in one short sentence". "Without any thinking" is from "i dont want you spending 10 seconds thinking". The wording was checked in six fresh sessions by asking for its interpretation.
 Evidence: not followed on its own. The day after, the user asked "did you do headline-continuation?" and the hook was added.
-Impl: headline-reminder.sh (UserPromptSubmit) prints "Headline-Continuation: Answer, then think." It is skipped when CLAUDE_NO_HEADLINE is set, or when prompt-keywords.sh has output for the prompt.
 -->
 
 ### Lists
@@ -208,15 +204,11 @@ Evidence: the pattern is used often to trace unwanted text to a rule. One such t
 
 - `house style` – House Style: Global Style, Out-of-Session Text, and Maintained Text
   <!--
-  Added 2026-06-07. Opus 4.8, CC 2.1.168 (inferred). Renamed with the sections.
+  Added 2026-06-07. Opus 4.8, CC 2.1.168 (inferred).
   Why: no source found.
   -->
 
 ### Keywords
-
-<!--
-Named "Trigger Words" until 2026-08-29.
--->
 
 - `propose` – only reply, do not take action.
   <!--
@@ -225,7 +217,7 @@ Named "Trigger Words" until 2026-08-29.
   -->
 - `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This keyword does not apply to any other message.
   <!--
-  Added 2026-03-31, the first interaction rule in the repo. Opus 4.6 (commit trailer), CC unknown. Restricted to "as a directive" 2026-04-15.
+  Added 2026-03-31. Opus 4.6 (commit trailer), CC unknown. Restricted to "as a directive" 2026-04-15.
   Why: Claude jumped into edits after acknowledging. Reading and research stay allowed.
   -->
 - `edited` – read the user's edit.
@@ -241,7 +233,7 @@ Named "Trigger Words" until 2026-08-29.
 
 For the following, default target is your most recent changes to Out-of-Session Text.
 <!--
-Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred). Scoped to Out-of-Session Text 2026-06-07.
+Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
 Why: no source found.
 -->
 
@@ -252,24 +244,23 @@ Why: no source found.
     - You must do this exhaustively and liberally. Think in terms of necessity, not usefulness or caution.
     - Do not compress writing in a telegraphic style. The text still needs to be in Global Style.
   <!--
-  Added 2026-06-03. Opus 4.8, CC 2.1.156 (read). First drafted as "strip". Continuation step 2026-06-07. Negatives line 2026-06-29. Telegraphic line 2026-07-22, Fable 5.
+  Added 2026-06-03. Opus 4.8, CC 2.1.156 (read). Negatives line 2026-06-29; telegraphic line 2026-07-22, Fable 5.
   Why: "strip fluff", keep a requested write-up minimal since the default is exhaustive. Negatives: Claude stated the purpose with negatives, naming the cuts up front, which limited the prune. Telegraphic: see Be plain and straightforward.
   Evidence: 2026-08-29, "prune isn't a reliable solution either ... claude was basically moving fast and not really thinking". That led to the hook.
-  Impl: prompt-keywords.sh prints a one-line summary of the steps when the prompt contains "prune". It skips prompts that start with "<" or ">", because it once fired on "prune" inside a subagent's report.
+  The hook line is a summary of the steps, because the user asked for that over a pointer.
   -->
 - `prune leakage` – prune according to Out-of-Session Text.
   - Do not search for specific strings. Leakage does not have a lexical signature.
   <!--
   Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred). No-grep line 2026-08-06, Opus 5, CC 2.1.223 (read).
   Why: the phrase "session leakage" tested best for in-session review (archive/notes/session-leakage-detection.md). No-grep: Claude answered a prune leakage by grepping the diff for "previous", "prior", "instead", "no longer".
-  Impl: prompt-keywords.sh, through the word "prune".
   -->
 - `revise` – revise prose according to Global Style, and Maintained Text if applicable.
   <!--
   Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
   Why: no source found. A /revise skill existed before it.
   Evidence: Claude once judged "compact and correct" as the criteria for revise. "think about global style, then revise" worked when done by hand, so the hook says that.
-  Impl: prompt-keywords.sh prints "Review Global Style. Then revise the prose." It does not mention Maintained Text.
+  The hook's revise line does not mention Maintained Text.
   -->
 
 ## Rate Limit Usage
@@ -277,7 +268,6 @@ Why: no source found.
 `usage.json` in the Claude config directory (`$CLAUDE_CONFIG_DIR`, or `~/.claude` when unset) is continuously updated with current rate limit data across the logged-in Claude account.
 
 <!--
-Added 2026-03-31 with a field list. Opus 4.6 (commit trailer), CC unknown. Field list removed 2026-06-07 when the keys were made self-explanatory. Config-dir path 2026-09-25, Opus 5.5, CC 2.1.281 (read), after the alt account at ~/.claude-console was set up.
+Added 2026-03-31. Opus 4.6 (commit trailer), CC unknown. Config-dir path 2026-09-25, Opus 5.5, CC 2.1.281 (read), after the alt account at ~/.claude-console was set up.
 Why: the initial commit gives no reason.
-Impl: statusline-command.sh writes usage.json. fetch-usage-api.sh fills usage-api.json, which the status line reads for the Fable weekly window.
 -->

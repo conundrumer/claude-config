@@ -1,7 +1,9 @@
 #!/bin/bash
-# UserPromptSubmit hook. When the prompt contains a keyword, prints the line
-# for that keyword, so the instruction arrives on the turn it applies to.
-# Prints nothing otherwise.
+# description: UserPromptSubmit hook. Prints the line for each keyword in the prompt.
+# source: ["../global-claude.md#keywords"]
+#
+# The line restates the keyword's instruction, so it arrives on the turn it
+# applies to. Prints nothing when the prompt has no keyword.
 
 prompt=$(jq -r '.prompt // empty')
 

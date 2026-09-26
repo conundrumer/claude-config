@@ -1,6 +1,8 @@
 #!/bin/bash
-# UserPromptSubmit hook. Prints the headline reminder. Set CLAUDE_NO_HEADLINE=1
-# in the session env to suppress it. A keyword line takes the headline's place,
+# description: UserPromptSubmit hook. Prints the headline reminder.
+# source: ["../global-claude.md#headline-continuation"]
+#
+# Set CLAUDE_NO_HEADLINE=1 in the session env to suppress it. A keyword line takes the headline's place,
 # so the reminder is also skipped when prompt-keywords.sh has output for the
 # prompt.
 
