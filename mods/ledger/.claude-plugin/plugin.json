@@ -1,0 +1,1 @@
+{ "name": "ledger", "version": "0.1.0", "description": "At each compaction, writes the session's ledger of goals, preferences, and decisions from the full pre-compaction context, and gives its path to the model." }
