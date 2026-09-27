@@ -7,6 +7,7 @@ Every file says what it is in its header.
 - `global-claude.md` — the global CLAUDE.md, deployed to all projects.
 - `scripts/` — hooks and the status bar.
 - `skills/` — skills, one file each, deployed as `<name>/SKILL.md`.
+- `mods/` — Claude Code plugins of function hooks, one folder each, loaded through `CLAUDE_CODE_PLUGIN_DIRS`.
 - `conventions/` — conventions for writing files in this repo.
 - `reports/` — raw material, left as written, to be integrated into the files above as evidence.
 - `archive/` — retired skills, notes, and docs, kept for reference.

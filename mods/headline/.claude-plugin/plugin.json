@@ -1,0 +1,1 @@
+{ "name": "headline", "version": "0.5.0", "description": "Opens each reply to a prompt the user types with a one-sentence headline, the answer or what will be done, shown before the model starts thinking." }

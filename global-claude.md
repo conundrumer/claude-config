@@ -96,7 +96,6 @@ This section applies to the top-level session, not to subagents.
 <!--
 Added 2026-09-07. Fable 5.1, CC 2.1.263 (inferred).
 Why: no source states it. Related: console workers should keep house style but not do Headline-Continuation; a self-audit fork kept thinking it was the main agent.
-headline-reminder.sh does not filter subagents.
 -->
 
 - Start every message with a kaomoji between a pair of double backticks.
@@ -149,23 +148,6 @@ headline-reminder.sh does not filter subagents.
   no-poll-wait.sh also matches the wait command's name inside heredocs, so this rule avoids naming it.
   Check on a new CC version: edit a probe agent and spawn it in the same turn. If the spawn sees the change, drop this rule.
   -->
-
-### Headline-Continuation
-
-After every user prompt:
-
-1. Answer the prompt with a short one-sentence first reaction without any thinking.
-2. Trigger a continuation by calling ToolSearch with query "" and max_results 0.
-3. Think freely and continue with the task.
-
-This applies for all tasks, except for when you are already giving a short response with no thinking.
-The continuation is a no-op, not an action.
-
-<!--
-Added 2026-06-07. Opus 4.8, CC 2.1.168 (read).
-Why: from the ToolSearch no-op "pump" in the selfaudit project. The user wanted the tldr first, then the full response: "stating the one important thing in one short sentence". "Without any thinking" is from "i dont want you spending 10 seconds thinking". The wording was checked in six fresh sessions by asking for its interpretation.
-Evidence: not followed on its own. The day after, the user asked "did you do headline-continuation?" and the hook was added.
--->
 
 ### Lists
 

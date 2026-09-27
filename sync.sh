@@ -27,6 +27,10 @@ deploy() {
   rsync -av "$REPO_DIR/scripts/" "$TARGET/scripts/"
   chmod +x "$TARGET/scripts"/*.sh
 
+  # Each mods/<name>/ deploys as mods/<name>/ and loads through CLAUDE_CODE_PLUGIN_DIRS below.
+  mkdir -p "$TARGET/mods"
+  rsync -av --delete "$REPO_DIR/mods/" "$TARGET/mods/"
+
   # Each skills/<name>.md deploys as skills/<name>/SKILL.md, the form Claude Code loads,
   # without its maintainer comments.
   for skill in "$REPO_DIR"/skills/*.md; do
@@ -39,12 +43,14 @@ deploy() {
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
   # - Register the notification-sound Stop hook if absent.
   # - Register the permission/idle Notification hook (Ping sound) if absent.
-  # - Reconcile the UserPromptSubmit hooks to HEADLINE_HOOK and KEYWORD_HOOK.
+  # - Reconcile the UserPromptSubmit hooks to KEYWORD_HOOK.
   # - Reconcile the no-poll-wait PreToolUse gate to POLL_HOOK.
   # - Point statusLine.command at the deployed status bar script.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
   # - Default CLAUDE_CODE_SUBAGENT_MODEL=opus, the model subagents run on.
+  # - Set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1, the gate for mods.
+  # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS.
   SETTINGS="$TARGET/settings.json"
   STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
   NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
@@ -52,10 +58,8 @@ deploy() {
   STATUSLINE_CMD="bash ~/.claude/scripts/statusline-command.sh"
   # UserPromptSubmit hooks, each reconciled by its marker. Set a switch empty to
   # disable that hook; the next sync removes it.
-  # Headline reminder on every prompt. See scripts/headline-reminder.sh.
-  HEADLINE_HOOK=1
+  # Earlier deploys registered a headline reminder hook under this marker. It is removed.
   HEADLINE_MARKER="claude-config:prompt-reminder"
-  HEADLINE_CMD="bash ~/.claude/scripts/headline-reminder.sh # $HEADLINE_MARKER"
   # Keyword lines when the prompt contains a keyword. See scripts/prompt-keywords.sh.
   KEYWORD_HOOK=1
   KEYWORD_MARKER="claude-config:prompt-keywords"
@@ -64,8 +68,14 @@ deploy() {
   POLL_HOOK=1
   POLL_MARKER="claude-config:no-poll-wait"
   POLL_CMD="bash ~/.claude/scripts/no-poll-wait.sh # $POLL_MARKER"
+  MOD_DIRS=()
+  for mod in "$REPO_DIR"/mods/*/; do
+    [ -e "$mod" ] || continue
+    MOD_DIRS+=("$TARGET/mods/$(basename "$mod")")
+  done
+  MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_cmd "$HEADLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg headline_on "$HEADLINE_HOOK" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" '
       def has_stop:
         [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
       def has_notif:
@@ -93,9 +103,6 @@ deploy() {
       | .hooks.UserPromptSubmit //= []
       | .hooks.UserPromptSubmit |= map(.hooks |= map(select((.command // "") | (contains($headline_marker) or contains($keyword_marker)) | not)))
       | .hooks.UserPromptSubmit |= map(select((.hooks // []) | length > 0))
-      | (if ($headline_on | length) > 0 then
-           .hooks.UserPromptSubmit += [{hooks: [{type: "command", command: $headline_cmd}]}]
-         else . end)
       | (if ($keyword_on | length) > 0 then
            .hooks.UserPromptSubmit += [{hooks: [{type: "command", command: $keyword_cmd}]}]
          else . end)
@@ -113,6 +120,10 @@ deploy() {
       | .env //= {}
       | .env.CLAUDE_CODE_FORK_SUBAGENT //= "1"
       | .env.CLAUDE_CODE_SUBAGENT_MODEL //= "opus"
+      | .env.CLAUDE_CODE_ENABLE_FUNCTION_HOOKS = "1"
+      | (((.env.CLAUDE_CODE_PLUGIN_DIRS // "") | split(":") | map(select(length > 0))) as $dirs
+         | ($dirs + ($mod_dirs - $dirs)) as $all
+         | if ($all | length) > 0 then .env.CLAUDE_CODE_PLUGIN_DIRS = ($all | join(":")) else . end)
     ' "$SETTINGS")
     if [ "$patched" != "$(cat "$SETTINGS")" ]; then
       printf '%s\n' "$patched" > "$SETTINGS"

@@ -14,8 +14,8 @@ Fields, in this order. Paths are JSON arrays, relative to the file. A path can e
 
 ```bash
 #!/bin/bash
-# description: UserPromptSubmit hook. Prints the headline reminder.
-# source: ["../global-claude.md#headline-continuation"]
+# description: PreToolUse hook for Bash and Monitor. Denies timed waits and poll loops on harness-tracked work.
+# source: ["../global-claude.md#session-interaction"]
 #
 # Prose header continues here.
 ```
