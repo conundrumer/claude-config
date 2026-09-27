@@ -1,6 +1,6 @@
 ---
 description: Format of the front matter in this repo's files.
-target: ["scripts/*.sh", "sync.sh", "global-claude.md", "reports/*.md"]
+target: ["../scripts/*.sh", "../sync.sh", "../global-claude.md", "../reports/*.md", "../skills/*.md"]
 ---
 
 Fields, in this order. Paths are JSON arrays, relative to the file. A path can end in `#heading-slug`.

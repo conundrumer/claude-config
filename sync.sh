@@ -8,10 +8,14 @@ REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 # deployed commands still run the scripts under ~/.claude/scripts.
 TARGETS=("$HOME/.claude" "$HOME/.claude-console")
 
-# Build the deployed CLAUDE.md: drop the maintainer comments (HTML comments)
-# and collapse the blank lines they leave behind.
+# Drop the maintainer comments (HTML comments) and collapse the blank lines
+# they leave behind.
+strip_comments() {
+  perl -0pe 's/[ \t]*<!--.*?-->\n?//gs; s/\n{3,}/\n\n/g; s/\A\n+//; s/\n+\z/\n/' "$1"
+}
+
 BUILT_CLAUDE="$(mktemp)"
-perl -0pe 's/[ \t]*<!--.*?-->\n?//gs; s/\n{3,}/\n\n/g; s/\A\n+//; s/\n+\z/\n/' "$REPO_DIR/global-claude.md" > "$BUILT_CLAUDE"
+strip_comments "$REPO_DIR/global-claude.md" > "$BUILT_CLAUDE"
 trap 'rm -f "$BUILT_CLAUDE"' EXIT
 
 deploy() {
@@ -22,6 +26,15 @@ deploy() {
   mkdir -p "$TARGET/scripts"
   rsync -av "$REPO_DIR/scripts/" "$TARGET/scripts/"
   chmod +x "$TARGET/scripts"/*.sh
+
+  # Each skills/<name>.md deploys as skills/<name>/SKILL.md, the form Claude Code loads,
+  # without its maintainer comments.
+  for skill in "$REPO_DIR"/skills/*.md; do
+    [ -e "$skill" ] || continue
+    name="$(basename "$skill" .md)"
+    mkdir -p "$TARGET/skills/$name"
+    strip_comments "$skill" > "$TARGET/skills/$name/SKILL.md"
+  done
 
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
   # - Register the notification-sound Stop hook if absent.

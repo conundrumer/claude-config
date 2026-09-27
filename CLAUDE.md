@@ -2,9 +2,11 @@
 
 Source of truth for `~/.claude/` and `~/.claude-console/`. Not symlinked. Edit here, then run `./sync.sh`.
 
-Every file says what it is in its header. The header format is in `file-headers.md`.
+Every file says what it is in its header.
 
 - `global-claude.md` — the global CLAUDE.md, deployed to all projects.
 - `scripts/` — hooks and the status bar.
+- `skills/` — skills, one file each, deployed as `<name>/SKILL.md`.
+- `conventions/` — conventions for writing files in this repo.
 - `reports/` — raw material, left as written, to be integrated into the files above as evidence.
 - `archive/` — retired skills, notes, and docs, kept for reference.
