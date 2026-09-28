@@ -1,11 +1,11 @@
-// description: Hooks module of the ledger mod. At each compaction, writes the session's ledger of goals, preferences, and
-// decisions, then gives the model its path.
+// description: Keeps what the session settled, how, and why, in force across compaction. At each compaction, writes it as a ledger of goals, preferences, and decisions for the model to consult afterward.
 //
 // When compaction is about to run, a fork of the session starts in the background with the full context from before
 // compaction, and compaction proceeds at once. The fork writes the ledger beside the session's transcript and replies
-// with its path. When the fork completes, the next prompt the model receives carries a note with that path. The note
-// also tells the model that the task finished: the engine does not notify the model of a plugin's agent, and the
-// model's last task status for it reads "running".
+// with its path. When the fork completes, this module reads the ledger and builds the note from it: the goal and
+// preference lines, and the names of the subject sections. The next prompt the model receives carries that note. The
+// note also tells the model that the task finished: the engine does not notify the model of a plugin's agent, and
+// the model's last task status for it reads "running".
 
 const NAME = 'ledger'
 const DONE = /ledger written: (\S+)/
@@ -39,39 +39,46 @@ A goal or preference has a scope, which is how long it holds:
 
     <transcript path>
 
-    ## 1. User stated
+    ## Goals
 
-    1. [<kind>, <scope>] <item>
-       - Why: <reason>
-       - <speaker>: <quote>
+    - [<tag>, <scope>] <item>
+      - Why: <reason>
+      - <speaker>: <quote>
 
-    ## 2. User elaborated
+    ## Preferences
 
     ...
 
-A decision has no scope: write [decision].
+    ## <subject>
 
-## Sections
+    - [<tag>] <item>
+      - Why: <reason>
+      - <speaker>: <quote>
 
-The section is how the item was established. It is not how sure you are of the item.
+Goals and Preferences are the first two sections. Every other section is a subject: what its items concern, named the way the user would name it. A decision goes under its subject. A decision has no scope.
 
-1. User stated.
-2. User elaborated: you proposed it, and the user built on it.
-3. User agreed by item: you proposed it, and the user agreed to that item by reference.
-4. User agreed by group: you proposed it within a group of items, and the user agreed to that group by reference.
-5. User agreed by response: you proposed it within a response, and the user agreed without a reference.
-6. Claude decided or inferred, user silent: for a decision, you chose it when acting. For a goal or preference, you inferred it. In both cases the user did not respond to it.
-7. User deferred: the user said to settle it later.
-8. Unsettled: the work cannot proceed until it is settled, and it was not. Two items that conflict are one case.
-9. Claude noted: the work can proceed without settling it, but in your judgment the user should still settle it. Drop what would not change the outcome.
+## Tags
+
+The tag is how the item was established. It is not how sure you are of the item. Its first word is the class, and its second word is the case.
+
+- user-stated: the user stated it.
+- agreed-elaborated: you proposed it, and the user built on it.
+- agreed-item: you proposed it, and the user agreed to that item by reference.
+- agreed-group: you proposed it within a group of items, and the user agreed to that group by reference.
+- agreed-response: you proposed it within a response, and the user agreed without a reference.
+- claude-decided: a decision you chose when acting, and the user did not respond to it.
+- claude-inferred: a goal or preference you inferred, and the user did not respond to it.
+- open-deferred: the user said to settle it later.
+- open-unsettled: the work cannot proceed until it is settled, and it was not. Two items that conflict are one case.
+- open-noted: the work can proceed without settling it, but in your judgment the user should still settle it. Drop what would not change the outcome.
 
 ## Rules
 
-- Keep every section, even when it has no items.
-- In sections 7 to 9, the item is the question. For a conflict, reference the two items by number in place of the quote.
+- Keep the Goals and Preferences sections, even when one has no items.
+- For an open item, the item is the question. For a conflict, name the two items by their text in place of the quote.
 - Every item was said in the session, and its quote shows where. Do not infer a goal or preference now, and do not add a concern now.
-- One item per goal, preference, or decision, in its final state, under the section of its final source. When a later item replaces an earlier one, only the later one stays.
-- Keep existing items and their numbers. When an item moves to another section, leave "moved to <section>.<item>" in its old slot. When an item is replaced, leave "replaced by <section>.<item>".
+- One item per goal, preference, or decision, in its final state, with the tag of its final source. When a later item replaces an earlier one, delete the earlier one.
+- Keep the item on one line.
 - The quote is verbatim from the transcript, from whichever message best identifies the item, prefixed with its speaker as user or claude. Keep it on one line and short, but distinctive enough to find with grep.
 - The reason is the reason given in the session, by either speaker, in a sentence. If none was given, omit the line. Do not supply a reason now.
 
@@ -80,15 +87,47 @@ The section is how the item was established. It is not how sure you are of the i
 After writing, check every item, and fix what fails:
 
 - Its quote is found by grep in the transcript.
-- Its section matches how it was established, by the quote.
+- Its tag matches how it was established, by the quote.
 - A goal or preference is not already stated in your system prompt.
 - Its reason was given in the session.
 
 Then reply with exactly one line: ledger written: <full path of the ledger>`
 }
 
-function note(path: string): string {
-  return `The background task "${NAME}" has finished. Before compaction, it wrote this session's ledger to ${path}. The ledger lists the session's goals, preferences, and decisions, each with how it was established and a quote. Read it before you ask the user about something that may be settled, and before you go against a goal, preference, or decision in it.`
+// The ledger's sections by heading, each as its lines.
+function sections(text: string): Map<string, string[]> {
+  const out = new Map()
+  let current
+  for (const line of text.split('\n')) {
+    const m = /^## (.+)$/.exec(line)
+    if (m) {
+      current = []
+      out.set(m[1].trim(), current)
+    } else if (current !== undefined) {
+      current.push(line)
+    }
+  }
+  return out
+}
+
+// The item lines of a section, without their sub-bullets.
+function items(lines: string[]): string {
+  const out = lines.filter((l) => l.startsWith('- ['))
+  return out.length === 0 ? ' none' : '\n' + out.join('\n')
+}
+
+function note(path: string, text: string | undefined): string {
+  const count = text === undefined ? '' : ` (${text.split('\n').length - (text.endsWith('\n') ? 1 : 0)} lines)`
+  const head = `The background task "${NAME}" has finished. Before compaction, it wrote this session's ledger to ${path}${count}: what was settled, tagged by how it was established, and why. Where the compaction summary and the ledger differ on what was settled, follow the ledger. What the user says after compaction overrides both.`
+  const s = text === undefined ? undefined : sections(text)
+  if (s === undefined || !s.has('Goals')) return head
+  const subjects = [...s.keys()].filter((n) => n !== 'Goals' && n !== 'Preferences')
+  const parts = [head, `Goals:${items(s.get('Goals') ?? [])}`, `Preferences:${items(s.get('Preferences') ?? [])}`]
+  if (subjects.length > 0) {
+    parts.push(`Subjects in the ledger:\n${subjects.map((n) => `- ${n}`).join('\n')}`)
+    parts.push('When what you are about to do or say touches one of those subjects, read that section of the ledger first.')
+  }
+  return parts.join('\n\n')
 }
 
 export function register(on) {
@@ -111,13 +150,19 @@ export function register(on) {
     return next(e)
   })
 
-  on('turn.complete', ($, e, next) => {
+  on('turn.complete', async ($, e, next) => {
     if (e.agentId !== undefined && agents.delete(e.agentId)) {
       const path = DONE.exec(e.answer ?? '')?.[1]
       if (path === undefined) {
         $.ui.log(`${NAME}: fork ${e.agentId} ended without a path: ${String(e.answer).slice(0, 500)}`, { to: 'debug' })
       } else {
-        pending = note(path)
+        let text
+        try {
+          text = await $.fs.read(path)
+        } catch (err) {
+          $.ui.log(`${NAME}: cannot read ${path}: ${err?.stack ?? err}`, { to: 'debug' })
+        }
+        pending = note(path, text)
       }
     }
     return next(e)

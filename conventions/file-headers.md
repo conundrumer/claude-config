@@ -1,6 +1,6 @@
 ---
-description: Format of the front matter in this repo's files.
-target: ["../scripts/*.sh", "../sync.sh", "../global-claude.md", "../reports/*.md", "../skills/*.md"]
+description: How to write the front matter in this repo's files.
+target: ["../scripts/*.sh", "../sync.sh", "../global-claude.md", "../reports/*.md", "../skills/*.md", "../mods/*/hooks/*.ts"]
 ---
 
 Fields, in this order. Paths are JSON arrays, relative to the file. A path can end in `#heading-slug`.
@@ -9,6 +9,10 @@ Fields, in this order. Paths are JSON arrays, relative to the file. A path can e
 - `requires` — read first
 - `source` — what this file implements
 - `target` — where this file's output goes
+
+## Description
+
+The reader has not read the body and is deciding whether to open the file, use it, or pass over it. Give what tells the file apart and what it yields: what kind of thing it is, then what it does or holds. Leave out how it works, which is what the body is for. Use words the reader already has, not names coined while the file was written. State what stays true while the body changes.
 
 ## Script
 

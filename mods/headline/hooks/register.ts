@@ -1,4 +1,4 @@
-// description: Hooks module of the headline mod. Opens each reply to a prompt the user types with a one-sentence headline: the answer, or what will be done.
+// description: Opens each reply to a prompt the user types with a one-sentence headline: the answer, or what will be done.
 //
 // When a typed prompt starts a turn, a fork of the session that shares its prompt cache writes the headline. The
 // turn's first model step is answered by this module instead of the model: it streams the headline as assistant text,
@@ -11,16 +11,16 @@ const WAIT_MS = 6000
 const TOOL = 'mcp__headline__continue'
 
 function headline(text: string): string {
-  return `Below is the user's latest prompt, quoted. The rest of this session handles
-it in full. Your reply is shown to the user first, as the headline of that
-handling.
+  return `Below is the user's latest prompt, quoted. Write only the first sentence of
+your reply to it: the headline, the one thing the user most needs to know,
+in at most 25 words. The rest of the reply is written after this sentence,
+and does the work.
 
-Write the headline: the one thing the user most needs to know, in one short
-sentence.
-- For a question, give the answer as you would give it now.
-- For a request, say concretely what you will do or change.
-- When the answer depends on something you have not checked, give your best
-  answer and name what it depends on.
+Say only what is already in this conversation, where a reader could point to
+it. When the answer to the prompt is already there, give it. Anything you
+would have to work out, even by reasoning now, belongs to the rest of the
+reply: say what you will do or produce, and where you will stop, and do not
+say what that work will find or decide.
 
 Do not restate the prompt, and do not say only that you will look into it.
 Do not use tools. Write one plain sentence, with no kaomoji and no sound line.
@@ -76,7 +76,7 @@ export function register(on) {
     if (r === undefined || !r.isAnswered) {
       return yield* next(e)
     }
-    const line = `▸ ${r.text.trim().replace(/\s+/g, ' ')}`
+    const line = r.text.trim().replace(/\s+/g, ' ')
     const id = `toolu_headline_${Math.random().toString(36).slice(2)}`
     yield { kind: 'text', index: 0, text: line }
     yield { kind: 'tool', index: 1, id, name: TOOL }
