@@ -1,5 +1,4 @@
 ---
-name: codex
 description: Instructions for using the `codex` CLI.
 ---
 
