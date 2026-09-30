@@ -29,7 +29,8 @@ Why: no source found.
   Evidence: none. The user once called "clarity over compactness" redundant and asked how compactness gets in the way; the bullet was kept.
   -->
 - Prefer words that are conventional or precise.
-  - Avoid words that can be misinterpeted, even if they are concise and versatile.
+  - Use words only in their literal sense, e.g. the usages of "names" "carries" "holds" "reads" must be literal.
+  <!-- opus 5.5 is still using these loose words -->
   - No invented jargon, unless it is explicitly defined.
   <!--
   Added 2026-09-25. Requests came in Fable 5.1 sessions, CC 2.1.265 to 2.1.273 (read); the commit is Opus 5.5, CC 2.1.282 (inferred). The jargon line is from 2026-07-22, Fable 5.

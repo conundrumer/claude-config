@@ -46,6 +46,7 @@ deploy() {
   # - Register the permission/idle Notification hook (Ping sound) if absent.
   # - Reconcile the UserPromptSubmit hooks to KEYWORD_HOOK.
   # - Reconcile the no-poll-wait PreToolUse gate to POLL_HOOK.
+  # - Reconcile the compact-instructions PreCompact hook to COMPACT_HOOK.
   # - Point statusLine.command at the deployed status bar script.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
@@ -69,6 +70,10 @@ deploy() {
   POLL_HOOK=1
   POLL_MARKER="claude-config:no-poll-wait"
   POLL_CMD="bash ~/.claude/scripts/no-poll-wait.sh # $POLL_MARKER"
+  # PreCompact instructions for the compaction summarizer. See scripts/compact-instructions.sh.
+  COMPACT_HOOK=1
+  COMPACT_MARKER="claude-config:compact-instructions"
+  COMPACT_CMD="bash ~/.claude/scripts/compact-instructions.sh # $COMPACT_MARKER"
   MOD_DIRS=()
   for mod in "$REPO_DIR"/mods/*/; do
     [ -e "$mod" ] || continue
@@ -76,7 +81,7 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" '
       def has_stop:
         [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
       def has_notif:
@@ -116,6 +121,14 @@ deploy() {
            .hooks.PreToolUse += [{matcher: "Bash|Monitor", hooks: [{type: "command", command: $poll_cmd}]}]
          else . end)
       | (if (.hooks.PreToolUse | length) == 0 then del(.hooks.PreToolUse) else . end)
+      # Reconcile the marked PreCompact hook the same way.
+      | .hooks.PreCompact //= []
+      | .hooks.PreCompact |= map(.hooks |= map(select((.command // "") | contains($compact_marker) | not)))
+      | .hooks.PreCompact |= map(select((.hooks // []) | length > 0))
+      | (if ($compact_on | length) > 0 then
+           .hooks.PreCompact += [{hooks: [{type: "command", command: $compact_cmd}]}]
+         else . end)
+      | (if (.hooks.PreCompact | length) == 0 then del(.hooks.PreCompact) else . end)
       | .statusLine = ((.statusLine // {}) + {type: "command", command: $statusline_cmd})
       | .attribution = ((.attribution // {}) + {sessionUrl: false})
       | .env //= {}

@@ -5,6 +5,11 @@
 // then calls a no-op tool so the turn goes on. The model's own request runs as the next step, with the headline
 // already in the transcript. The headline therefore appears before the model starts thinking, on every client.
 // When the fork gives no headline within WAIT_MS, the first step goes to the model as usual.
+//
+// The fork resends the main thread's last request, not the current transcript. After a rewind, that request still
+// carries the rows the rewind removed. A rewind leaves a prefix of the transcript, so when the transcript has fewer
+// rows than it had when the last turn completed, the last request carried removed rows, and the prompt gets no
+// headline.
 // The fork's token usage goes to the debug log.
 
 const WAIT_MS = 6000
@@ -34,8 +39,10 @@ export function register(on) {
   // The fork for a typed prompt that will start the next turn, then per turn once that turn starts.
   let pending
   const forks = new Map()
+  // The main conversation's row count when its last turn completed; undefined after a compaction.
+  let rows
 
-  on('session.start', async ($, e, next) => {
+  on('session.start',async ($, e, next) => {
     await $.tool.register({
       name: 'continue',
       description: 'Used internally by the headline plugin. Never call this tool.',
@@ -45,8 +52,24 @@ export function register(on) {
 
   on('tool.call', { tool: TOOL }, () => ({ result: 'Continue with your reply.' }))
 
-  on('prompt.submit', { origin: { kind: ['composer', 'bridge'] } }, ($, e, next) => {
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) rows = (await $.session.messages()).length
+    return next(e)
+  })
+
+  on('session.compact', ($, e, next) => {
+    if (e.agentId === undefined) rows = undefined
+    return next(e)
+  })
+
+  on('prompt.submit', { origin: { kind: ['composer', 'bridge'] } }, async ($, e, next) => {
     if (e.turnId === undefined && e.text.trim() !== '' && !e.text.startsWith('/')) {
+      const now = (await $.session.messages()).length
+      $.ui.log(`headline: rows ${now}, at last turn ${rows}`, { to: 'debug' })
+      if (rows !== undefined && now < rows) {
+        $.ui.log('headline: rewind detected, no headline', { to: 'debug' })
+        return next(e)
+      }
       pending = $.model.fork({ prompt: headline(e.text) }).then((r) => {
         if ('usage' in r) {
           const u = r.usage

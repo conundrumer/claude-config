@@ -1,14 +1,21 @@
 // description: Keeps what the session settled, how, and why, in force across compaction. At each compaction, writes it as a ledger of goals, preferences, and decisions for the model to consult afterward.
 //
 // When compaction is about to run, a fork of the session starts in the background with the full context from before
-// compaction, and compaction proceeds at once. The fork writes the ledger beside the session's transcript and replies
-// with its path. When the fork completes, this module reads the ledger and builds the note from it: the goal and
-// preference lines, and the names of the subject sections. The next prompt the model receives carries that note. The
-// note also tells the model that the task finished: the engine does not notify the model of a plugin's agent, and
-// the model's last task status for it reads "running".
+// compaction, and compaction proceeds at the same time. The fork writes the ledger beside the session's transcript and
+// replies with its path. This module reads the ledger and builds a note from it: the goal and preference lines, and
+// the names of the subject sections. The compaction waits for the fork, and the note goes in the compacted
+// conversation, directly after the summary. If the fork does not finish within WAIT_MS, or the person interrupts the
+// wait, the note goes with the next prompt after the fork finishes. That note also tells the model that the task
+// finished: the engine does not notify the model of a plugin's agent, and the model's last task status for it reads
+// "running".
 
 const NAME = 'ledger'
 const DONE = /ledger written: (\S+)/
+// How long a compaction waits for the ledger.
+const WAIT_MS = 10 * 60_000
+// The wait runs as a series of short sleep processes, because a pending $ call does not count against the hook's
+// time budget.
+const SLICE_S = '2'
 
 function ledger(id: string): string {
   return `Write this session's ledger. Compaction is running while you work, and after it the session reads the ledger to recover what compaction drops: what was settled, how, and why. Do only this task.
@@ -116,26 +123,51 @@ function items(lines: string[]): string {
   return out.length === 0 ? ' none' : '\n' + out.join('\n')
 }
 
-function note(path: string, text: string | undefined): string {
+// The note for the model. `late` is true when the note goes with a prompt after compaction.
+function note(path: string, text: string | undefined, late: boolean): string {
   const count = text === undefined ? '' : ` (${text.split('\n').length - (text.endsWith('\n') ? 1 : 0)} lines)`
-  const head = `The background task "${NAME}" has finished. Before compaction, it wrote this session's ledger to ${path}${count}: what was settled, tagged by how it was established, and why. Where the compaction summary and the ledger differ on what was settled, follow the ledger. What the user says after compaction overrides both.`
+  const rest = 'Do not edit it: it is updated at each compaction. Where the compaction summary and the ledger differ, follow the ledger.'
+  const head = late
+    ? `The background task "${NAME}" has finished. This session's ledger is at ${path}${count}. ${rest}`
+    : `This session's ledger is at ${path}${count}. It was written from the session before compaction. ${rest}`
+  const read = 'When what you are about to do or say depends on the session before compaction, first read the sections of the ledger that concern it.'
   const s = text === undefined ? undefined : sections(text)
-  if (s === undefined || !s.has('Goals')) return head
+  if (s === undefined || !s.has('Goals')) return [head, read].join('\n\n')
   const subjects = [...s.keys()].filter((n) => n !== 'Goals' && n !== 'Preferences')
   const parts = [head, `Goals:${items(s.get('Goals') ?? [])}`, `Preferences:${items(s.get('Preferences') ?? [])}`]
   if (subjects.length > 0) {
-    parts.push(`Subjects in the ledger:\n${subjects.map((n) => `- ${n}`).join('\n')}`)
-    parts.push('When what you are about to do or say touches one of those subjects, read that section of the ledger first.')
+    parts.push(`Subjects in the ledger, each containing the decisions and open questions on that subject:\n${subjects.map((n) => `- ${n}`).join('\n')}`)
   }
+  parts.push(read)
   return parts.join('\n\n')
 }
 
+// The ledger's path and text from a fork's answer; undefined when the answer has no path.
+async function readLedger($, agentId: string, answer: string | undefined) {
+  const path = DONE.exec(answer ?? '')?.[1]
+  if (path === undefined) {
+    $.ui.log(`${NAME}: fork ${agentId} ended without a path: ${String(answer).slice(0, 500)}`, { to: 'debug' })
+    return undefined
+  }
+  let text
+  try {
+    text = await $.fs.read(path)
+  } catch (err) {
+    $.ui.log(`${NAME}: cannot read ${path}: ${err?.stack ?? err}`, { to: 'debug' })
+  }
+  return { path, text }
+}
+
 export function register(on) {
-  const agents = new Set()
-  // The note for the next prompt, set when a ledger fork completes.
+  // For each running ledger fork: whether a compaction is still waiting for it, and the function that ends that wait.
+  const agents = new Map()
+  // The note for the next prompt, set when a ledger fork completes after its compaction stopped waiting.
   let pending
 
   on('session.compact', { trigger: ['manual', 'auto'] }, async ($, e, next) => {
+    // A subagent compacting its own transcript.
+    if (e.agentId !== undefined) return next(e)
+    let fork
     try {
       const r = await $.agent.spawn({
         subagentType: 'fork',
@@ -143,27 +175,41 @@ export function register(on) {
         description: 'Write session ledger',
         prompt: ledger(await $.session.id()),
       })
-      agents.add(r.agentId)
+      if (r.agentId !== undefined) {
+        const entry = { waiting: true, resolve: undefined }
+        fork = { id: r.agentId, entry, done: new Promise((resolve) => (entry.resolve = resolve)) }
+        agents.set(r.agentId, entry)
+      }
     } catch (err) {
       $.ui.log(`${NAME}: spawn failed: ${err?.stack ?? err}`, { to: 'debug' })
     }
-    return next(e)
+    const result = await next(e)
+    if (fork === undefined) return result
+    let got
+    fork.done.then((value) => (got = { value }))
+    const deadline = (await $.clock.now()) + WAIT_MS
+    while (got === undefined && !next.signal.aborted && (await $.clock.now()) < deadline) {
+      await Promise.race([fork.done, $.process.run(['sleep', SLICE_S])])
+    }
+    fork.entry.waiting = false
+    if (got === undefined) {
+      $.ui.log(`${NAME}: compaction stopped waiting for fork ${fork.id}`, { to: 'debug' })
+      return result
+    }
+    if (got.value === undefined || result.skip !== undefined) return result
+    // The summary is the first message, and the note goes directly after it.
+    const [summary, ...kept] = result.messages
+    const added = { role: 'user', text: note(got.value.path, got.value.text, false), toolUses: [] }
+    return { ...result, messages: [summary, added, ...kept] }
   })
 
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId !== undefined && agents.delete(e.agentId)) {
-      const path = DONE.exec(e.answer ?? '')?.[1]
-      if (path === undefined) {
-        $.ui.log(`${NAME}: fork ${e.agentId} ended without a path: ${String(e.answer).slice(0, 500)}`, { to: 'debug' })
-      } else {
-        let text
-        try {
-          text = await $.fs.read(path)
-        } catch (err) {
-          $.ui.log(`${NAME}: cannot read ${path}: ${err?.stack ?? err}`, { to: 'debug' })
-        }
-        pending = note(path, text)
-      }
+    const entry = e.agentId === undefined ? undefined : agents.get(e.agentId)
+    if (entry !== undefined) {
+      agents.delete(e.agentId)
+      const got = await readLedger($, e.agentId, e.answer)
+      if (entry.waiting) entry.resolve(got)
+      else if (got !== undefined) pending = note(got.path, got.text, true)
     }
     return next(e)
   })
