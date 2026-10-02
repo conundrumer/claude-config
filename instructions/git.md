@@ -4,10 +4,10 @@ description: Git instructions that stand in for Claude Code's built-in ones, app
 
 ## Git
 
-- Interactive flags (`-i`, e.g. `git rebase -i`, `git add -i`) are not supported in this environment.
-- Use the `gh` CLI for GitHub operations (PRs, issues, API).
+<!-- - Interactive flags (`-i`, e.g. `git rebase -i`, `git add -i`) are not supported in this environment. -->
+<!-- - Use the `gh` CLI for GitHub operations (PRs, issues, API). -->
 - Commit or push only when the user asks.
-- End git commit messages and PR bodies with the attribution lines given in the conversation's system-reminder, when one is present.
+<!-- - End git commit messages and PR bodies with the attribution lines given in the conversation's system-reminder, when one is present. -->
 <!--
 Added 2026-09-30. Opus 5.5, CC 2.1.286 (read).
 Why: CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS is the only way to remove the git status snapshot from Claude's context, and it also removes the built-in git instructions. These rules are the built-in ones, copied word for word from the Bash tool description.
