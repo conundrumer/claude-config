@@ -1,6 +1,6 @@
 #!/bin/bash
 # description: Fetches account usage from the Claude OAuth usage API and caches it.
-# source: ["../global-claude.md#rate-limit-usage"]
+# source: ["../instructions/global-claude.md#rate-limit-usage"]
 #
 # The cache is <config dir>/usage-api.json as {"fetched_at": epoch, "data": <raw response>}.
 # The config dir is CLAUDE_CONFIG_DIR when set, else ~/.claude; the account

@@ -1,6 +1,6 @@
 #!/bin/bash
 # description: Stop hook. Plays the macOS system sound named on the last line of the response.
-# source: ["../global-claude.md#session-interaction"]
+# source: ["../instructions/global-claude.md#session-interaction"]
 #
 # The last non-empty line of the assistant's last message names the sound. Surrounding
 # punctuation and whitespace are ignored, so `*glass*`, `glass`, and `*&glass*`

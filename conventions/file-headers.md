@@ -1,6 +1,6 @@
 ---
 description: How to write the front matter in this repo's files.
-target: ["../scripts/*.sh", "../sync.sh", "../global-claude.md", "../reports/*.md", "../skills/*.md", "../mods/*/hooks/*.ts"]
+target: ["../scripts/*.sh", "../sync.sh", "../instructions/*.md", "../reports/*.md", "../skills/*.md", "../mods/*/hooks/*.ts"]
 ---
 
 Fields, in this order. Paths are JSON arrays, relative to the file. A path can end in `#heading-slug`.
@@ -19,12 +19,12 @@ The reader has not read the body and is deciding whether to open the file, use i
 ```bash
 #!/bin/bash
 # description: PreToolUse hook for Bash and Monitor. Denies timed waits and poll loops on harness-tracked work.
-# source: ["../global-claude.md#session-interaction"]
+# source: ["../instructions/global-claude.md#session-interaction"]
 #
 # Prose header continues here.
 ```
 
-## Rule in global-claude.md
+## Rule in an instructions file
 
 ```markdown
 - The rule.

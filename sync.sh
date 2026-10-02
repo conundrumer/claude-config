@@ -14,8 +14,22 @@ strip_comments() {
   perl -0pe 's/[ \t]*<!--.*?-->\n?//gs; s/\n{3,}/\n\n/g; s/\A\n+//; s/\n+\z/\n/' "$1"
 }
 
+# An instructions file without its front matter and maintainer comments.
+build_instructions() {
+  perl -0pe 's/\A---\n.*?\n---\n//s' "$1" | strip_comments /dev/stdin
+}
+
+# Remove the built-in git instructions and git status snapshot from Claude's
+# context, and append instructions/git.md to the deployed CLAUDE.md in their
+# place. Set empty to keep the built-in ones; the next sync restores them.
+NO_GIT_SNAPSHOT=1
+
 BUILT_CLAUDE="$(mktemp)"
-strip_comments "$REPO_DIR/global-claude.md" > "$BUILT_CLAUDE"
+build_instructions "$REPO_DIR/instructions/global-claude.md" > "$BUILT_CLAUDE"
+if [ -n "$NO_GIT_SNAPSHOT" ]; then
+  printf '\n' >> "$BUILT_CLAUDE"
+  build_instructions "$REPO_DIR/instructions/git.md" >> "$BUILT_CLAUDE"
+fi
 trap 'rm -f "$BUILT_CLAUDE"' EXIT
 
 deploy() {
@@ -53,6 +67,7 @@ deploy() {
   # - Default CLAUDE_CODE_SUBAGENT_MODEL=opus, the model subagents run on.
   # - Set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1, the gate for mods.
   # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS.
+  # - Reconcile CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS to NO_GIT_SNAPSHOT.
   SETTINGS="$TARGET/settings.json"
   STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
   NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
@@ -81,7 +96,7 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
       def has_stop:
         [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
       def has_notif:
@@ -135,6 +150,8 @@ deploy() {
       | .env.CLAUDE_CODE_FORK_SUBAGENT //= "1"
       | .env.CLAUDE_CODE_SUBAGENT_MODEL //= "opus"
       | .env.CLAUDE_CODE_ENABLE_FUNCTION_HOOKS = "1"
+      | (if ($no_git_snapshot | length) > 0 then .env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS = "1"
+         else del(.env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS) end)
       | (((.env.CLAUDE_CODE_PLUGIN_DIRS // "") | split(":") | map(select(length > 0))) as $dirs
          | ($dirs + ($mod_dirs - $dirs)) as $all
          | if ($all | length) > 0 then .env.CLAUDE_CODE_PLUGIN_DIRS = ($all | join(":")) else . end)
