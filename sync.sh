@@ -43,8 +43,12 @@ deploy() {
 
   # Each mods/<name>/ deploys as mods/<name>/ and loads through CLAUDE_CODE_PLUGIN_DIRS below.
   # Claude Code writes tsconfig.json and .claude-plugin/types/ into each mod it loads; those are left alone.
+  # macOS rsync rewrites the metadata of unchanged files, which makes Claude Code reload every mod,
+  # so the copy runs only when the contents differ.
   mkdir -p "$TARGET/mods"
-  rsync -av --delete --exclude tsconfig.json --exclude .claude-plugin/types "$REPO_DIR/mods/" "$TARGET/mods/"
+  if ! diff -rq -x tsconfig.json -x types "$REPO_DIR/mods" "$TARGET/mods" > /dev/null; then
+    rsync -av --delete --exclude tsconfig.json --exclude .claude-plugin/types "$REPO_DIR/mods/" "$TARGET/mods/"
+  fi
 
   # Each skills/<name>.md deploys as skills/<name>/SKILL.md, the form Claude Code loads,
   # without its maintainer comments.
