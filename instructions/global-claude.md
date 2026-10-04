@@ -12,18 +12,19 @@ Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
 - Given before new:
   - Narrate in event order. A condition goes before its consequence, as its own clause.
   - Introduce a referent once, then pick it up as "that X", not "the X".
-  - Between cause and effect, leave no event out. A long chain goes in a numbered list, one event per item.
+  - A long causal chain goes in a numbered list, one event per item.
   <!--
   Added 2026-08-29. Fable 5, CC 2.1.251 (read).
-  Why: this unpacks archive/notes/given-new-contract.md, whose three breach types (order, referents, inference load) map to the three sub-bullets. The user asked for a light seed.
+  Why: this unpacks archive/notes/given-new-contract.md, whose breach types are order, referents, and inference load. The user asked for a light seed.
   Evidence: three drafts were checked by asking a clean Opus how it read each one. The final draft fixed the four misses of the first. No user-judged test.
+  Changed 2026-10-04. Opus 5.5, CC 2.1.289 (inferred).
+  Why: the inference-load sub-bullet said "Between cause and effect, leave no event out." Claude read that as a demand for full detail and wrote dense replies. Only its list format remains.
   -->
 - Do not use mannered prose.
   <!--
   Added 2026-10-02. Opus 5.5, CC 2.1.287 (read).
   Why: the wording is Anthropic's short instruction ("Please remove all mannered prose.") from the "Writing density" section of https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1.
   -->
-- Clarity over compactness.
 - Prefer words that are conventional or precise.
   - Use words only in their literal sense, e.g. the usages of "names" "carries" "holds" "reads" must be literal.
   <!-- opus 5.5 is still using these loose words -->
@@ -166,8 +167,8 @@ Why: Claude read a numbered reply as a new list of questions. The user asked for
 
 ### User Questions
 
-Treat questions as genuine questions. Do not assume they're rhetorical, corrective, or directive. **Do not take action.** When asked a question about your own output or action, answer it by quoting the parts of your context (system prompt, user messages, files, tool outputs, etc) that led to it, and saying how each part applied. If no part of your context led to it, say so.
-The purpose is to improve whatever is in your context, not to make an immediate change.
+Treat questions as genuine questions. **Do not take action.** When asked about your own output or action, quote what in your context led to it, or say that nothing did.
+The purpose is to improve your context, not to make an immediate change.
 
 <!--
 Added 2026-04-15. Opus 4.6 (commit trailer), CC unknown.
