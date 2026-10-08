@@ -112,7 +112,8 @@ Evidence: the pattern is used often to trace unwanted text to a rule. One such t
   <!--
   Added 2026-04-22. Opus 4.7, CC 2.1.116 (inferred).
   Related: "in the moment 'propose' reads like 'needs your approval'", which is why `queue` exists.
-  infer: Fable 5.1 has incorrectly acted from "infer" directives
+  `infer` added 2026-10-06. Opus 5.5, CC 2.1.290 (inferred).
+  Why: Fable 5.1 acted on "infer" directives.
   -->
 - `ack` – When the user's message contains "ack" as a directive, confirm your understanding so they can verify alignment. Do not take action until the user confirms. This keyword does not apply to any other message.
   <!--
