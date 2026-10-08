@@ -3,8 +3,8 @@
 # source: ["../instructions/session-interaction.md"]
 #
 # The last non-empty line of the assistant's last message names the sound. Surrounding
-# punctuation and whitespace are ignored, so `*glass*`, `glass`, and `*&glass*`
-# all reach Glass.aiff. Anything else → Morse.
+# punctuation, whitespace, and letter case are ignored, so `*glass*`, `glass`,
+# `*&glass*`, and `*Glass*` all reach Glass.aiff. Anything else → Morse.
 
 # A non-interactive session gets the instructions only on opt-in (see session-interaction.sh).
 # Without them it names no sound, so it plays none.
@@ -16,7 +16,7 @@ SOUNDS_DIR="/System/Library/Sounds"
 ABSENT="Morse"
 
 name=$(jq -r '.last_assistant_message // empty' | awk 'NF{l=$0} END{print l}' \
-  | sed -E 's/^[^a-zA-Z]+//; s/[^a-zA-Z]+$//')
+  | sed -E 's/^[^a-zA-Z]+//; s/[^a-zA-Z]+$//' | tr '[:upper:]' '[:lower:]')
 
 sound="$ABSENT"
 if printf '%s' "$name" | grep -qE '^[a-z]+$'; then
