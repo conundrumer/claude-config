@@ -24,18 +24,30 @@ build_instructions() {
 # place. Set empty to keep the built-in ones; the next sync restores them.
 NO_GIT_SNAPSHOT=1
 
+# Claude Code caps a hook's output at this many characters.
+HOOK_OUTPUT_CAP=10000
+
+# The Session Interaction section, which a SessionStart hook prints to each
+# top-level session. A target whose hook is not in place gets the section in
+# its CLAUDE.md instead.
+BUILT_SECTION="$(mktemp)"
+build_instructions "$REPO_DIR/instructions/session-interaction.md" > "$BUILT_SECTION"
+
+# Two forms of the deployed CLAUDE.md: without the section, and with it.
 BUILT_CLAUDE="$(mktemp)"
 build_instructions "$REPO_DIR/instructions/global-claude.md" > "$BUILT_CLAUDE"
 if [ -n "$NO_GIT_SNAPSHOT" ]; then
   printf '\n' >> "$BUILT_CLAUDE"
   build_instructions "$REPO_DIR/instructions/git.md" >> "$BUILT_CLAUDE"
 fi
-trap 'rm -f "$BUILT_CLAUDE"' EXIT
+BUILT_CLAUDE_WITH_SECTION="$(mktemp)"
+{ cat "$BUILT_CLAUDE"; printf '\n'; cat "$BUILT_SECTION"; } > "$BUILT_CLAUDE_WITH_SECTION"
+trap 'rm -f "$BUILT_SECTION" "$BUILT_CLAUDE" "$BUILT_CLAUDE_WITH_SECTION"' EXIT
 
 deploy() {
   local TARGET="$1"
 
-  rsync -av "$BUILT_CLAUDE" "$TARGET/CLAUDE.md"
+  rsync -av "$BUILT_SECTION" "$TARGET/session-interaction.md"
 
   mkdir -p "$TARGET/scripts"
   rsync -av "$REPO_DIR/scripts/" "$TARGET/scripts/"
@@ -65,6 +77,7 @@ deploy() {
   # - Reconcile the UserPromptSubmit hooks to KEYWORD_HOOK.
   # - Reconcile the no-poll-wait PreToolUse gate to POLL_HOOK.
   # - Reconcile the compact-instructions PreCompact hook to COMPACT_HOOK.
+  # - Reconcile the session-interaction SessionStart hook to SESSION_HOOK.
   # - Point statusLine.command at the deployed status bar script.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
@@ -93,6 +106,10 @@ deploy() {
   COMPACT_HOOK=1
   COMPACT_MARKER="claude-config:compact-instructions"
   COMPACT_CMD="bash ~/.claude/scripts/compact-instructions.sh # $COMPACT_MARKER"
+  # SessionStart hook that prints the Session Interaction section. See scripts/session-interaction.sh.
+  SESSION_HOOK=1
+  SESSION_MARKER="claude-config:session-interaction"
+  SESSION_CMD="bash ~/.claude/scripts/session-interaction.sh # $SESSION_MARKER"
   MOD_DIRS=()
   for mod in "$REPO_DIR"/mods/*/; do
     [ -e "$mod" ] || continue
@@ -100,7 +117,7 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
       def has_stop:
         [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
       def has_notif:
@@ -148,6 +165,14 @@ deploy() {
            .hooks.PreCompact += [{hooks: [{type: "command", command: $compact_cmd}]}]
          else . end)
       | (if (.hooks.PreCompact | length) == 0 then del(.hooks.PreCompact) else . end)
+      # Reconcile the marked SessionStart hook the same way.
+      | .hooks.SessionStart //= []
+      | .hooks.SessionStart |= map(.hooks |= map(select((.command // "") | contains($session_marker) | not)))
+      | .hooks.SessionStart |= map(select((.hooks // []) | length > 0))
+      | (if ($session_on | length) > 0 then
+           .hooks.SessionStart += [{hooks: [{type: "command", command: $session_cmd}]}]
+         else . end)
+      | (if (.hooks.SessionStart | length) == 0 then del(.hooks.SessionStart) else . end)
       | .statusLine = ((.statusLine // {}) + {type: "command", command: $statusline_cmd})
       | .attribution = ((.attribution // {}) + {sessionUrl: false})
       | .env //= {}
@@ -164,6 +189,17 @@ deploy() {
       printf '%s\n' "$patched" > "$SETTINGS"
       echo "Updated $SETTINGS"
     fi
+  fi
+
+  # CLAUDE.md goes last, so it drops the section only when the hook can print it.
+  local size
+  size=$(wc -m < "$TARGET/session-interaction.md" | tr -d ' ')
+  if [ "$size" -gt 0 ] && [ "$size" -le "$HOOK_OUTPUT_CAP" ] && [ -f "$SETTINGS" ] \
+    && jq -e --arg cmd "$SESSION_CMD" '[.hooks.SessionStart[]?.hooks[]?.command] | any(. == $cmd)' "$SETTINGS" > /dev/null; then
+    rsync -av "$BUILT_CLAUDE" "$TARGET/CLAUDE.md"
+  else
+    echo "Warning: the session-interaction hook is not in place for $TARGET, so its CLAUDE.md keeps the Session Interaction section." >&2
+    rsync -av "$BUILT_CLAUDE_WITH_SECTION" "$TARGET/CLAUDE.md"
   fi
 
   echo "Synced to $TARGET"

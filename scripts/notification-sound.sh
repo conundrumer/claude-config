@@ -1,10 +1,16 @@
 #!/bin/bash
 # description: Stop hook. Plays the macOS system sound named on the last line of the response.
-# source: ["../instructions/global-claude.md#session-interaction"]
+# source: ["../instructions/session-interaction.md"]
 #
 # The last non-empty line of the assistant's last message names the sound. Surrounding
 # punctuation and whitespace are ignored, so `*glass*`, `glass`, and `*&glass*`
 # all reach Glass.aiff. Anything else → Morse.
+
+# A non-interactive session gets the instructions only on opt-in (see session-interaction.sh).
+# Without them it names no sound, so it plays none.
+case "${CLAUDE_CODE_ENTRYPOINT:-}" in
+  sdk-*) [ "${CLAUDE_CONFIG_SESSION_INTERACTION:-}" = 1 ] || exit 0 ;;
+esac
 
 SOUNDS_DIR="/System/Library/Sounds"
 ABSENT="Morse"

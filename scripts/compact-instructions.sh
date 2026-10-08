@@ -1,6 +1,6 @@
 #!/bin/bash
 # description: PreCompact hook. Prints instructions that the compaction summarizer follows for pending tasks.
-# source: ["../instructions/global-claude.md#session-interaction"]
+# source: ["../instructions/session-interaction.md"]
 #
 # Claude Code adds a PreCompact hook's output to the summarizer's instructions,
 # for full and partial compaction.

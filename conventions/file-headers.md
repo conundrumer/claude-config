@@ -19,7 +19,7 @@ The reader has not read the body and is deciding whether to open the file, use i
 ```bash
 #!/bin/bash
 # description: PreToolUse hook for Bash and Monitor. Denies timed waits and poll loops on harness-tracked work.
-# source: ["../instructions/global-claude.md#session-interaction"]
+# source: ["../instructions/session-interaction.md"]
 #
 # Prose header continues here.
 ```
