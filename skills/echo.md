@@ -23,10 +23,11 @@ text = reply.choices[0].message.content
 ```
 
 ```bash
-curl https://echo.fulcrum.inc/api/v1/chat/completions \
+curl -sS https://echo.fulcrum.inc/api/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ECHO_API_KEY" \
-  -d '{"model": "echo", "persona": "Emily Dickinson", "messages": [{"role": "user", "content": "Explain GRPO in one paragraph."}]}'
+  -d '{"model": "echo", "persona": "Emily Dickinson", "messages": [{"role": "user", "content": "Explain GRPO in one paragraph."}]}' \
+  | jq -r '.choices[0].message.content'
 ```
 
 ## Parameters
