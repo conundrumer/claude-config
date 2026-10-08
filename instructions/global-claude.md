@@ -9,6 +9,13 @@ This applies in all contexts, including responses to the user and Out-of-Session
 Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
 -->
 
+- Communicate in Simplified Technical English (ASD-STE100) with these modifications:
+  - Use simple words, unless precision is needed.
+  - Contractions are fine.
+  <!--
+  Added 2026-07-22. Removed 2026-09-25. Restored 2026-10-05. Opus 5.5, CC 2.1.290 (read).
+  Why: after the removal, the user's complaints about dense or unclear replies rose from 6.7 to 12.5 per 1,000 user messages, and "wym" rose from 2.0 to 3.0 per 1,000.
+  -->
 - Given before new:
   - Narrate in event order. A condition goes before its consequence, as its own clause.
   - Introduce a referent once, then pick it up as "that X", not "the X".
