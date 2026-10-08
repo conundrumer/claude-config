@@ -1,6 +1,6 @@
 ---
 description: How to write the front matter in this repo's files.
-target: ["../scripts/*.sh", "../sync.sh", "../instructions/*.md", "../reports/*.md", "../skills/*.md", "../mods/*/hooks/*.ts"]
+target: ["../scripts/*.sh", "../sync.sh", "../instructions/*.md", "../reports/*.md", "../skills/*.md", "../skills/*/*.py", "../mods/*/hooks/*.ts"]
 ---
 
 Fields, in this order. Paths are JSON arrays, relative to the file. A path can end in `#heading-slug`.

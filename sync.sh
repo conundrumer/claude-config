@@ -69,6 +69,10 @@ deploy() {
     name="$(basename "$skill" .md)"
     mkdir -p "$TARGET/skills/$name"
     strip_comments "$skill" > "$TARGET/skills/$name/SKILL.md"
+    # A folder of the same name holds the skill's files, deployed beside SKILL.md.
+    if [ -d "$REPO_DIR/skills/$name" ]; then
+      rsync -av --exclude __pycache__ "$REPO_DIR/skills/$name/" "$TARGET/skills/$name/"
+    fi
   done
 
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
