@@ -112,6 +112,7 @@ Evidence: the pattern is used often to trace unwanted text to a rule. One such t
   <!--
   Added 2026-06-07. Opus 4.8, CC 2.1.168 (inferred).
   -->
+- `scratchpad` – The session `scratchpad`. Never referred to as `scratch`.
 
 ### Keywords
 
