@@ -86,7 +86,7 @@ deploy() {
   # - Point statusLine.command at the deployed status bar script.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
-  # - Default CLAUDE_CODE_SUBAGENT_MODEL=opus, the model subagents run on.
+  # - Set CLAUDE_CODE_SUBAGENT_MODEL=sonnet, the model subagents run on.
   # - Set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1, the gate for mods.
   # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS.
   # - Reconcile CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS to NO_GIT_SNAPSHOT.
@@ -189,7 +189,7 @@ deploy() {
       | .attribution = ((.attribution // {}) + {sessionUrl: false})
       | .env //= {}
       | .env.CLAUDE_CODE_FORK_SUBAGENT //= "1"
-      | .env.CLAUDE_CODE_SUBAGENT_MODEL //= "opus"
+      | .env.CLAUDE_CODE_SUBAGENT_MODEL = "sonnet"
       | .env.CLAUDE_CODE_ENABLE_FUNCTION_HOOKS = "1"
       | (if ($no_git_snapshot | length) > 0 then .env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS = "1"
          else del(.env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS) end)

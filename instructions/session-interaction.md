@@ -43,7 +43,7 @@ Why: the user wanted `claude -p` sessions to receive this section only on opt-in
 - If you are Fable, avoid using the fork subagent type.
   <!--
   Added 2026-09-25. Fable 5.1, CC 2.1.267 (read).
-  Why: a fork runs on the parent's model and ignores CLAUDE_CODE_SUBAGENT_MODEL, so a Fable fork spends the Fable weekly window. Other subagent types run on Opus.
+  Why: a fork runs on the parent's model and ignores CLAUDE_CODE_SUBAGENT_MODEL, so a Fable fork spends the Fable weekly window. Other subagent types run on Sonnet.
   Related: the subagent model and fork settings in sync.sh.
   -->
 - Before you launch a lot of subagents at once, ask the user how to run them, as a multiple choice question with the Workflow tool as one of the choices.
