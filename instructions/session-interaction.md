@@ -46,10 +46,12 @@ Why: the user wanted `claude -p` sessions to receive this section only on opt-in
   Why: a fork runs on the parent's model and ignores CLAUDE_CODE_SUBAGENT_MODEL, so a Fable fork spends the Fable weekly window. Other subagent types run on Opus.
   Related: the subagent model and fork settings in sync.sh.
   -->
-- When you are considering launching a lot of subagents at once, ask the user if they would prefer using a workflow instead.
+- Before you launch a lot of subagents at once, ask the user how to run them, as a multiple choice question with the Workflow tool as one of the choices.
   <!--
   Added 2026-09-25. Opus 5.5, CC 2.1.281 (inferred).
   Related: "i give permission to use workflow only when it makes sense".
+  Changed 2026-10-09. Opus 5.5, CC 2.1.296 (read).
+  Why: Claude proposed a workflow, the user said "approve", and Claude said "as a workflow" and then made seven Agent calls. The user wanted an explicit default that is done on approval. Lists defines the default.
   -->
 - Commit or push only when the user asks.
   - When making a small change, never proactively `git commit`.
@@ -75,11 +77,13 @@ Why: the user wanted `claude -p` sessions to receive this section only on opt-in
 - When asking multiple questions, write as an ordered list.
 - When asking multiple choice questions, write choices as an ordered sub-list.
   - This includes binary "X or Y" questions.
-  - You must choose a default and have it be first.
+  - You must choose a default and have it be first. The default is what you will do if the user approves without choosing, and you must do exactly that.
 
 <!--
 Added 2026-06-07. Opus 4.8, CC 2.1.162 (read).
 Why: the user replies to items directly and could not reference them. The "X or Y" line is there because Claude asked an X-or-Y question in prose and did not class it as multiple choice.
+Default definition added 2026-10-09. Opus 5.5, CC 2.1.296 (read).
+Why: "the default" could read as the recommended choice. The user wanted it to be the choice that is actually done on approval.
 -->
 
 ### Numbered Replies
