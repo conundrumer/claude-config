@@ -51,10 +51,13 @@ Why: the user wanted `claude -p` sessions to receive this section only on opt-in
   Added 2026-09-25. Opus 5.5, CC 2.1.281 (inferred).
   Related: "i give permission to use workflow only when it makes sense".
   -->
-- When making a small change, never proactively `git commit`.
+- Commit or push only when the user asks.
+  - When making a small change, never proactively `git commit`.
   <!--
   Added 2026-09-25. Opus 5.5, CC 2.1.281 (inferred).
   Related: "dont commit until i say so".
+  Merged 2026-10-11 with the commit rule of git.md, which copied Claude Code's built-in git instructions. Opus 5.5 (read).
+  Why: every subagent receives the global CLAUDE.md. A subagent whose procedure makes a commit, a merge script that commits, read the rule as forbidding that step and refused it. The user wanted the rule to bind only the top-level session.
   -->
 - After you write an agent file, wait for the harness to reload it before you spawn it: start a background command that waits 30 seconds, led by the statement `: 'unattended-wait: agent file reload';`, end the turn, and spawn the agent when that command's completion notification arrives.
   <!--
