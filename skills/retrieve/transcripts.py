@@ -220,9 +220,14 @@ def cmd_dump(args):
         if len(files) != 1:
             sys.exit(f"agent id {args.agent} matches {len(files)} subagent files")
     label, path = files[0]
-    end = args.end if args.end is not None else args.start
+    if args.start is None:
+        first, end = 1, None
+    elif args.start < 1:
+        sys.exit("line numbers count from 1")
+    else:
+        first, end = args.start, args.end if args.end is not None else args.start
     kinds, _ = parse_kinds(args)
-    for ts, label, ln, kind, text in rows(files[:1], kinds, first=args.start, last=end):
+    for ts, label, ln, kind, text in rows(files[:1], kinds, first=first, last=end):
         print(f"{label} L{ln} {ts} {kind}: {clip(text, args.width)}\n")
 
 
@@ -271,10 +276,10 @@ def main():
     common(w, DEFAULT_KINDS, 300)
     w.set_defaults(func=cmd_window)
 
-    d = sub.add_parser("dump", help="the items on a range of lines of one transcript file")
+    d = sub.add_parser("dump", help="the items on a range of lines of one transcript file, or all of it with no START (line numbers, not times)")
     d.add_argument("source", metavar="SESSION")
-    d.add_argument("start", type=int)
-    d.add_argument("end", type=int, nargs="?", help="inclusive (default START)")
+    d.add_argument("start", type=int, nargs="?", help="first line number, counted from 1: the L<n> label that the other subcommands print. Not a time. Optional: without it, the whole file prints.")
+    d.add_argument("end", type=int, nargs="?", help="last line number, inclusive (default START, so START alone prints the one item on that line; needs START). Not a time.")
     d.add_argument("--agent", help="a subagent's id, or a prefix of it; dump that subagent's file instead of the main one")
     common(d, ",".join(KINDS), 1500)
     d.set_defaults(func=cmd_dump)
