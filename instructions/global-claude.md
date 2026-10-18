@@ -95,7 +95,7 @@ Why the name: the rules also apply to editable text that isn't in files.
 
 ## Rate Limit Usage
 
-`usage.json` in the Claude config directory (`$CLAUDE_CONFIG_DIR`, or `~/.claude` when unset) is continuously updated with current rate limit data across the logged-in Claude account.
+`usage.json` in the Claude config directory (`$CLAUDE_CONFIG_DIR`, or `~/.claude` when unset) holds the rate limit data across the logged-in Claude account, as of the last time a session rendered its status line.
 
 <!--
 Added 2026-03-31. Opus 4.6 (commit trailer), CC unknown.
