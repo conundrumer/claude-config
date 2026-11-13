@@ -19,9 +19,14 @@ build_instructions() {
   perl -0pe 's/\A---\n.*?\n---\n//s' "$1" | strip_comments /dev/stdin
 }
 
-# Remove the built-in git instructions and git status snapshot from Claude's
-# context, and append instructions/git.md to the deployed CLAUDE.md in their
-# place. Set empty to keep the built-in ones; the next sync restores them.
+# Remove the git status snapshot from Claude's context. The setting that does
+# this also removes the built-in git instructions. Set empty to keep both; the
+# next sync restores them.
+# Why: the snapshot misled sessions in
+# https://github.com/anthropics/claude-code/issues/89940 and
+# https://github.com/anthropics/claude-code/issues/96990, went stale in
+# https://github.com/anthropics/claude-code/issues/62947, and invalidated the
+# prompt cache in https://github.com/anthropics/claude-code/issues/78720.
 NO_GIT_SNAPSHOT=1
 
 # Claude Code caps a hook's output at this many characters.
@@ -36,10 +41,6 @@ build_instructions "$REPO_DIR/instructions/session-interaction.md" > "$BUILT_SEC
 # Two forms of the deployed CLAUDE.md: without the section, and with it.
 BUILT_CLAUDE="$(mktemp)"
 build_instructions "$REPO_DIR/instructions/global-claude.md" > "$BUILT_CLAUDE"
-if [ -n "$NO_GIT_SNAPSHOT" ]; then
-  printf '\n' >> "$BUILT_CLAUDE"
-  build_instructions "$REPO_DIR/instructions/git.md" >> "$BUILT_CLAUDE"
-fi
 BUILT_CLAUDE_WITH_SECTION="$(mktemp)"
 { cat "$BUILT_CLAUDE"; printf '\n'; cat "$BUILT_SECTION"; } > "$BUILT_CLAUDE_WITH_SECTION"
 trap 'rm -f "$BUILT_SECTION" "$BUILT_CLAUDE" "$BUILT_CLAUDE_WITH_SECTION"' EXIT
@@ -78,8 +79,6 @@ deploy() {
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
   # - Register the notification-sound Stop hook if absent.
   # - Register the permission/idle Notification hook (Ping sound) if absent.
-  # - Reconcile the UserPromptSubmit hooks to KEYWORD_HOOK.
-  # - Reconcile the no-poll-wait PreToolUse gate to POLL_HOOK.
   # - Reconcile the no-broad-search PreToolUse gate to BROAD_HOOK.
   # - Reconcile the compact-instructions PreCompact hook to COMPACT_HOOK.
   # - Reconcile the session-interaction SessionStart hook to SESSION_HOOK.
@@ -88,25 +87,12 @@ deploy() {
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
   # - Set CLAUDE_CODE_SUBAGENT_MODEL=sonnet, the model subagents run on.
   # - Set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1, the gate for mods.
-  # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS.
+  # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS, and drop the folders of mods no longer deployed.
   # - Reconcile CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS to NO_GIT_SNAPSHOT.
   SETTINGS="$TARGET/settings.json"
   STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
   NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
-  OLD_NOTIF_CMD="afplay /System/Library/Sounds/Ping.aiff"
   STATUSLINE_CMD="bash ~/.claude/scripts/statusline-command.sh"
-  # UserPromptSubmit hooks, each reconciled by its marker. Set a switch empty to
-  # disable that hook; the next sync removes it.
-  # Earlier deploys registered a headline reminder hook under this marker. It is removed.
-  HEADLINE_MARKER="claude-config:prompt-reminder"
-  # Keyword lines when the prompt contains a keyword. See scripts/prompt-keywords.sh.
-  KEYWORD_HOOK=1
-  KEYWORD_MARKER="claude-config:prompt-keywords"
-  KEYWORD_CMD="bash ~/.claude/scripts/prompt-keywords.sh # $KEYWORD_MARKER"
-  # PreToolUse gate on timed waits and poll loops. See scripts/no-poll-wait.sh.
-  POLL_HOOK=1
-  POLL_MARKER="claude-config:no-poll-wait"
-  POLL_CMD="bash ~/.claude/scripts/no-poll-wait.sh # $POLL_MARKER"
   # PreToolUse gate on searches over the whole disk or home directory. See scripts/no-broad-search.sh.
   BROAD_HOOK=1
   BROAD_MARKER="claude-config:no-broad-search"
@@ -126,18 +112,12 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg old_notif_cmd "$OLD_NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg headline_marker "$HEADLINE_MARKER" --arg keyword_cmd "$KEYWORD_CMD" --arg keyword_marker "$KEYWORD_MARKER" --arg keyword_on "$KEYWORD_HOOK" --arg poll_cmd "$POLL_CMD" --arg poll_marker "$POLL_MARKER" --arg poll_on "$POLL_HOOK" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg mods_prefix "$TARGET/mods/" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
       def has_stop:
         [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
       def has_notif:
         [.hooks.Notification[]?.hooks[]?.command] | any(. == $notif_cmd);
-      # Drop any prior inline Notification hook so we do not double-fire.
-      (if .hooks.Notification then
-         .hooks.Notification |= map(
-           .hooks |= map(select(.command != $old_notif_cmd))
-         ) | .hooks.Notification |= map(select((.hooks // []) | length > 0))
-       else . end)
-      | (if has_stop then .
+      (if has_stop then .
          else
            .hooks //= {}
            | .hooks.Stop //= []
@@ -149,22 +129,10 @@ deploy() {
            | .hooks.Notification //= []
            | .hooks.Notification += [{hooks: [{type: "command", command: $notif_cmd}]}]
          end)
-      # Reconcile each marked UserPromptSubmit hook: strip the prior one, re-add if enabled.
-      | .hooks //= {}
-      | .hooks.UserPromptSubmit //= []
-      | .hooks.UserPromptSubmit |= map(.hooks |= map(select((.command // "") | (contains($headline_marker) or contains($keyword_marker)) | not)))
-      | .hooks.UserPromptSubmit |= map(select((.hooks // []) | length > 0))
-      | (if ($keyword_on | length) > 0 then
-           .hooks.UserPromptSubmit += [{hooks: [{type: "command", command: $keyword_cmd}]}]
-         else . end)
-      | (if (.hooks.UserPromptSubmit | length) == 0 then del(.hooks.UserPromptSubmit) else . end)
-      # Reconcile the marked PreToolUse gates the same way.
+      # Reconcile each marked hook: strip the prior one, re-add if enabled.
       | .hooks.PreToolUse //= []
-      | .hooks.PreToolUse |= map(.hooks |= map(select((.command // "") | (contains($poll_marker) or contains($broad_marker)) | not)))
+      | .hooks.PreToolUse |= map(.hooks |= map(select((.command // "") | contains($broad_marker) | not)))
       | .hooks.PreToolUse |= map(select((.hooks // []) | length > 0))
-      | (if ($poll_on | length) > 0 then
-           .hooks.PreToolUse += [{matcher: "Bash|Monitor", hooks: [{type: "command", command: $poll_cmd}]}]
-         else . end)
       | (if ($broad_on | length) > 0 then
            .hooks.PreToolUse += [{matcher: "Bash", hooks: [{type: "command", command: $broad_cmd}]}]
          else . end)
@@ -193,7 +161,7 @@ deploy() {
       | .env.CLAUDE_CODE_ENABLE_FUNCTION_HOOKS = "1"
       | (if ($no_git_snapshot | length) > 0 then .env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS = "1"
          else del(.env.CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS) end)
-      | (((.env.CLAUDE_CODE_PLUGIN_DIRS // "") | split(":") | map(select(length > 0))) as $dirs
+      | (((.env.CLAUDE_CODE_PLUGIN_DIRS // "") | split(":") | map(select(length > 0 and ((startswith($mods_prefix) | not) or IN($mod_dirs[]))))) as $dirs
          | ($dirs + ($mod_dirs - $dirs)) as $all
          | if ($all | length) > 0 then .env.CLAUDE_CODE_PLUGIN_DIRS = ($all | join(":")) else . end)
     ' "$SETTINGS")

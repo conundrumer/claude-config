@@ -53,23 +53,27 @@ Why: the user wanted `claude -p` sessions to receive this section only on opt-in
   Changed 2026-10-09. Opus 5.5, CC 2.1.296 (read).
   Why: Claude proposed a workflow, the user said "approve", and Claude said "as a workflow" and then made seven Agent calls. The user wanted an explicit default that is done on approval. Lists defines the default.
   -->
-- Commit or push only when the user asks.
-  - When making a small change, never proactively `git commit`.
+<!-- - Commit or push only when the user asks. -->
+- When you iterate with the user on small changes, do not `git commit` unless the user asks.
   <!--
   Added 2026-09-25. Opus 5.5, CC 2.1.281 (inferred).
   Related: "dont commit until i say so".
-  Merged 2026-10-11 with the commit rule of git.md, which copied Claude Code's built-in git instructions. Opus 5.5 (read).
+  Merged 2026-10-11 with the commit rule of archive/notes/git-instructions.md, which copied Claude Code's built-in git instructions. Opus 5.5 (read).
   Why: every subagent receives the global CLAUDE.md. A subagent whose procedure makes a commit, a merge script that commits, read the rule as forbidding that step and refused it. The user wanted the rule to bind only the top-level session.
+  Changed 2026-11-02. Opus 5.5, CC unknown. The general rule is commented out, and the small-change rule now covers only iteration with the user.
   -->
-- After you write an agent file, wait for the harness to reload it before you spawn it: start a background command that waits 30 seconds, led by the statement `: 'unattended-wait: agent file reload';`, end the turn, and spawn the agent when that command's completion notification arrives.
+- After you write an agent file, wait for the harness to reload it before you spawn it: start a background command that waits 30 seconds, end the turn, and spawn the agent when that command's completion notification arrives.
   <!--
   Added 2026-09-25. Opus 5.5, CC 2.1.282 (read).
   Why: an agent file change applies at the next turn boundary after the harness detects it, and a background-task notification is a turn boundary (archive/notes/agent-live-reload.md). The user: "restarting makes this whole thing not autonomous".
-  no-poll-wait.sh also matches the wait command's name inside heredocs, so this rule avoids naming it.
   Check on a new CC version: edit a probe agent and spawn it in the same turn. If the spawn sees the change, drop this rule.
+  Checked 2026-11-12 on CC 2.1.322: a new agent file was not found, and an edited one ran its old version.
   -->
-- Reuse a subagent when the work depends on what its context contains, and launch a new one otherwise.
-  - When its context is past 300k tokens, prefer launching a new one.
+- When a subagent's context is past 300k tokens, prefer launching a new one over reusing it.
+  <!--
+  Changed 2026-11-12. Opus 5.5, CC 2.1.322 (read).
+  Why: the rule also said when to reuse a subagent. Without it, a probe session reused its subagent with SendMessage for a follow-up on the same file. N=1.
+  -->
 
 ### Lists
 
@@ -157,8 +161,7 @@ Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
   <!--
   Added 2026-06-03. Opus 4.8, CC 2.1.156 (read).
   Why: "strip fluff", keep a requested write-up minimal since the default is exhaustive. Negatives: Claude stated the purpose with negatives, naming the cuts up front, which limited the prune.
-  Evidence: 2026-08-29, "prune isn't a reliable solution either ... claude was basically moving fast and not really thinking". That led to the hook.
-  The hook line is a summary of the steps, because the user asked for that over a pointer.
+  Evidence: 2026-08-29, "prune isn't a reliable solution either ... claude was basically moving fast and not really thinking".
   -->
 - `prune leakage` – prune according to Out-of-Session Text.
   - Do not search for specific strings. Leakage does not have a lexical signature.
@@ -169,6 +172,5 @@ Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
 - `revise` – revise prose according to Global Style, and Maintained Text if applicable.
   <!--
   Added 2026-06-03. Opus 4.8, CC 2.1.161 (inferred).
-  Evidence: Claude once judged "compact and correct" as the criteria for revise. "think about global style, then revise" worked when done by hand, so the hook says that.
-  The hook's revise line does not mention Maintained Text.
+  Evidence: Claude once judged "compact and correct" as the criteria for revise. "think about global style, then revise" worked when done by hand.
   -->

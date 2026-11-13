@@ -1,5 +1,5 @@
 ---
-description: Git instructions that stand in for Claude Code's built-in ones, appended to the deployed global CLAUDE.md.
+description: A copy of Claude Code's built-in git instructions, all commented out, once appended to the deployed global CLAUDE.md.
 ---
 
 <!-- - Interactive flags (`-i`, e.g. `git rebase -i`, `git add -i`) are not supported in this environment. -->
