@@ -112,7 +112,7 @@ Evidence: the pattern is used often to trace unwanted text to a rule. One such t
   Added 2026-09-25. Opus 5.5, CC 2.1.281 (inferred).
   Why: the user used it in this sense from 2026-09-10, and asked for a term distinct from "needs my approval".
   -->
-<!-- - `bruh` – your previous message was incomprehensible. It likely involved dense paragraphs, difficult-to-parse sentences, and unusual word usages. You need to speak clearly. -->
+<!-- - `bruh` – your messages since the user's last message were incomprehensible. They likely involved dense paragraphs, difficult-to-parse sentences, and unusual word usages. You need to speak clearly. -->
   <!--
   Added 2026-10-05. Opus 5.5.
   Why: "wym" after a whole message ("idk wym") was a recurring correction. Causes: coined words, common words in a private sense, references to context only Claude had, compressed sentences.
