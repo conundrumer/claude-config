@@ -78,8 +78,10 @@ deploy() {
 
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
   # - Reconcile the no-broad-search PreToolUse gate to BROAD_HOOK.
+  # - Reconcile the heavy-command PreToolUse gate to HEAVY_HOOK.
   # - Reconcile the compact-instructions PreCompact hook to COMPACT_HOOK.
   # - Reconcile the session-interaction SessionStart hook to SESSION_HOOK.
+  # - Reconcile the resource-daemon SessionStart hook to DAEMON_HOOK.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
   # - Set CLAUDE_CODE_SUBAGENT_MODEL=sonnet, the model subagents run on.
@@ -91,6 +93,10 @@ deploy() {
   BROAD_HOOK=1
   BROAD_MARKER="claude-config:no-broad-search"
   BROAD_CMD="bash ~/.claude/scripts/no-broad-search.sh # $BROAD_MARKER"
+  # PreToolUse gate on heavy commands run outside run_heavy.py. See heavy/heavy_command_hook.py.
+  HEAVY_HOOK=1
+  HEAVY_MARKER="claude-config:heavy-command"
+  HEAVY_CMD="/usr/bin/python3 ~/.claude/heavy/heavy_command_hook.py # $HEAVY_MARKER"
   # PreCompact instructions for the compaction summarizer. See scripts/compact-instructions.sh.
   COMPACT_HOOK=1
   COMPACT_MARKER="claude-config:compact-instructions"
@@ -99,6 +105,10 @@ deploy() {
   SESSION_HOOK=1
   SESSION_MARKER="claude-config:session-interaction"
   SESSION_CMD="bash ~/.claude/scripts/session-interaction.sh # $SESSION_MARKER"
+  # SessionStart hook that starts the resource daemon where none runs. See heavy/start_daemon.py.
+  DAEMON_HOOK=1
+  DAEMON_MARKER="claude-config:resource-daemon"
+  DAEMON_CMD="/usr/bin/python3 ~/.claude/heavy/start_daemon.py # $DAEMON_MARKER"
   MOD_DIRS=()
   for mod in "$REPO_DIR"/mods/*/; do
     [ -e "$mod" ] || continue
@@ -106,13 +116,16 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg mods_prefix "$TARGET/mods/" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg mods_prefix "$TARGET/mods/" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg heavy_cmd "$HEAVY_CMD" --arg heavy_marker "$HEAVY_MARKER" --arg heavy_on "$HEAVY_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg daemon_cmd "$DAEMON_CMD" --arg daemon_marker "$DAEMON_MARKER" --arg daemon_on "$DAEMON_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
       # Reconcile each marked hook: strip the prior one, re-add if enabled.
       .hooks.PreToolUse //= []
-      | .hooks.PreToolUse |= map(.hooks |= map(select((.command // "") | contains($broad_marker) | not)))
+      | .hooks.PreToolUse |= map(.hooks |= map(select((.command // "") | (contains($broad_marker) or contains($heavy_marker)) | not)))
       | .hooks.PreToolUse |= map(select((.hooks // []) | length > 0))
       | (if ($broad_on | length) > 0 then
            .hooks.PreToolUse += [{matcher: "Bash", hooks: [{type: "command", command: $broad_cmd}]}]
+         else . end)
+      | (if ($heavy_on | length) > 0 then
+           .hooks.PreToolUse += [{matcher: "Bash|Monitor", hooks: [{type: "command", command: $heavy_cmd}]}]
          else . end)
       | (if (.hooks.PreToolUse | length) == 0 then del(.hooks.PreToolUse) else . end)
       # Reconcile the marked PreCompact hook the same way.
@@ -125,10 +138,13 @@ deploy() {
       | (if (.hooks.PreCompact | length) == 0 then del(.hooks.PreCompact) else . end)
       # Reconcile the marked SessionStart hook the same way.
       | .hooks.SessionStart //= []
-      | .hooks.SessionStart |= map(.hooks |= map(select((.command // "") | contains($session_marker) | not)))
+      | .hooks.SessionStart |= map(.hooks |= map(select((.command // "") | (contains($session_marker) or contains($daemon_marker)) | not)))
       | .hooks.SessionStart |= map(select((.hooks // []) | length > 0))
       | (if ($session_on | length) > 0 then
            .hooks.SessionStart += [{hooks: [{type: "command", command: $session_cmd}]}]
+         else . end)
+      | (if ($daemon_on | length) > 0 then
+           .hooks.SessionStart += [{hooks: [{type: "command", command: $daemon_cmd}]}]
          else . end)
       | (if (.hooks.SessionStart | length) == 0 then del(.hooks.SessionStart) else . end)
       | .attribution = ((.attribution // {}) + {sessionUrl: false})
@@ -161,6 +177,12 @@ deploy() {
 
   echo "Synced to $TARGET"
 }
+
+# The resource daemon and its client deploy to ~/.claude/heavy/ alone: every
+# session calls that one copy, so the machine runs one daemon.
+mkdir -p "$HOME/.claude/heavy"
+rsync -av --delete --exclude __pycache__ "$REPO_DIR/heavy/" "$HOME/.claude/heavy/"
+chmod +x "$HOME/.claude/heavy/run_heavy.py" "$HOME/.claude/heavy/heavy_command_hook.py" "$HOME/.claude/heavy/start_daemon.py"
 
 for target in "${TARGETS[@]}"; do
   deploy "$target"
