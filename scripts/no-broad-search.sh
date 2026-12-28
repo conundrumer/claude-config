@@ -33,8 +33,10 @@ if printf '%s' "$cmd" | grep -qE "^[[:space:]]*:[[:space:]]+['\"]?broad-search:[
   exit 0
 fi
 
-# Prints what the first broad search does, or nothing.
-hit=$(BS_CMD="$cmd" BS_CWD="$cwd" perl - <<'PERL'
+# Prints what the first broad search does, or nothing. The Perl source is read
+# into a variable first: bash 3.2 misparses a heredoc inside $(...) when the
+# heredoc body has unbalanced parentheses or backticks.
+read -r -d '' src <<'PERL'
 use strict;
 use warnings;
 
@@ -344,7 +346,7 @@ my $cwd0 = $ENV{BS_CWD} // '';
 my $hit = analyze($ENV{BS_CMD} // '', $cwd0 =~ m{^/} ? normalize($cwd0) : undef);
 print $hit if defined $hit;
 PERL
-)
+hit=$(BS_CMD="$cmd" BS_CWD="$cwd" perl -e "$src")
 
 if [ -n "$hit" ]; then
   deny "Blocked: $hit, which reads the user's files and takes minutes. Search the narrowest directory that holds the file: the repository, the main tree of a worktree (\`git worktree list\` gives its path), or the directory a tool writes to. If no narrower path will do, re-run the command with this leading statement: : 'broad-search: <why no narrower path will do>'; <command>."
