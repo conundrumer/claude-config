@@ -1,0 +1,1 @@
+{ "name": "usage", "version": "0.1.0", "description": "Writes the account's 5-hour and weekly rate limit usage to usage.json in the Claude config directory." }

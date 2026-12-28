@@ -8,7 +8,7 @@
 #
 # A non-interactive session (`claude -p` or the Agent SDK, whose entrypoint starts with
 # `sdk-`) receives the instructions only when its caller sets
-# CLAUDE_CONFIG_SESSION_INTERACTION=1. notification-sound.sh makes the same check.
+# CLAUDE_CONFIG_SESSION_INTERACTION=1.
 
 case "${CLAUDE_CODE_ENTRYPOINT:-}" in
   sdk-*) [ "${CLAUDE_CONFIG_SESSION_INTERACTION:-}" = 1 ] || exit 0 ;;

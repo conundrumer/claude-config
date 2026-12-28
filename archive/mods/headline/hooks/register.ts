@@ -28,7 +28,7 @@ reply: say what you will do or produce, and where you will stop, and do not
 say what that work will find or decide.
 
 Do not restate the prompt, and do not say only that you will look into it.
-Do not use tools. Write one plain sentence, with no kaomoji and no sound line.
+Do not use tools. Write one plain sentence.
 
 <prompt>
 ${text}

@@ -5,7 +5,7 @@ Source of truth for `~/.claude/` and `~/.claude-console/`. Not symlinked. Edit h
 Every file says what it is in its header.
 
 - `instructions/` — instructions deployed to all projects, each concatenated into the global CLAUDE.md or printed to the top-level session by a session-start hook.
-- `scripts/` — hooks and the status bar.
+- `scripts/` — hooks.
 - `skills/` — skills, one file each, deployed as `<name>/SKILL.md`. A folder named after a skill holds that skill's other files, deployed beside its `SKILL.md`.
 - `mods/` — Claude Code plugins of function hooks, one folder each, loaded through `CLAUDE_CODE_PLUGIN_DIRS`.
 - `conventions/` — conventions for writing files in this repo.

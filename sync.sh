@@ -77,12 +77,9 @@ deploy() {
   done
 
   # Idempotent settings.json patches so behavior lands wired, not just deployed:
-  # - Register the notification-sound Stop hook if absent.
-  # - Register the permission/idle Notification hook (Ping sound) if absent.
   # - Reconcile the no-broad-search PreToolUse gate to BROAD_HOOK.
   # - Reconcile the compact-instructions PreCompact hook to COMPACT_HOOK.
   # - Reconcile the session-interaction SessionStart hook to SESSION_HOOK.
-  # - Point statusLine.command at the deployed status bar script.
   # - Suppress the Claude-Session trailer on commits and PRs.
   # - Default CLAUDE_CODE_FORK_SUBAGENT=1, the gate for the `fork` subagent type.
   # - Set CLAUDE_CODE_SUBAGENT_MODEL=sonnet, the model subagents run on.
@@ -90,9 +87,6 @@ deploy() {
   # - Add each deployed mod's folder to CLAUDE_CODE_PLUGIN_DIRS, and drop the folders of mods no longer deployed.
   # - Reconcile CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS to NO_GIT_SNAPSHOT.
   SETTINGS="$TARGET/settings.json"
-  STOP_CMD="bash ~/.claude/scripts/notification-sound.sh"
-  NOTIF_CMD="bash ~/.claude/scripts/notification-sound-permission.sh"
-  STATUSLINE_CMD="bash ~/.claude/scripts/statusline-command.sh"
   # PreToolUse gate on searches over the whole disk or home directory. See scripts/no-broad-search.sh.
   BROAD_HOOK=1
   BROAD_MARKER="claude-config:no-broad-search"
@@ -112,25 +106,9 @@ deploy() {
   done
   MOD_DIRS_JSON=$(printf '%s\n' "${MOD_DIRS[@]}" | jq -R . | jq -s 'map(select(length > 0))')
   if [ -f "$SETTINGS" ]; then
-    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg mods_prefix "$TARGET/mods/" --arg stop_cmd "$STOP_CMD" --arg notif_cmd "$NOTIF_CMD" --arg statusline_cmd "$STATUSLINE_CMD" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
-      def has_stop:
-        [.hooks.Stop[]?.hooks[]?.command] | any(. == $stop_cmd);
-      def has_notif:
-        [.hooks.Notification[]?.hooks[]?.command] | any(. == $notif_cmd);
-      (if has_stop then .
-         else
-           .hooks //= {}
-           | .hooks.Stop //= []
-           | .hooks.Stop += [{hooks: [{type: "command", command: $stop_cmd}]}]
-         end)
-      | (if has_notif then .
-         else
-           .hooks //= {}
-           | .hooks.Notification //= []
-           | .hooks.Notification += [{hooks: [{type: "command", command: $notif_cmd}]}]
-         end)
+    patched=$(jq --argjson mod_dirs "$MOD_DIRS_JSON" --arg mods_prefix "$TARGET/mods/" --arg broad_cmd "$BROAD_CMD" --arg broad_marker "$BROAD_MARKER" --arg broad_on "$BROAD_HOOK" --arg compact_cmd "$COMPACT_CMD" --arg compact_marker "$COMPACT_MARKER" --arg compact_on "$COMPACT_HOOK" --arg session_cmd "$SESSION_CMD" --arg session_marker "$SESSION_MARKER" --arg session_on "$SESSION_HOOK" --arg no_git_snapshot "$NO_GIT_SNAPSHOT" '
       # Reconcile each marked hook: strip the prior one, re-add if enabled.
-      | .hooks.PreToolUse //= []
+      .hooks.PreToolUse //= []
       | .hooks.PreToolUse |= map(.hooks |= map(select((.command // "") | contains($broad_marker) | not)))
       | .hooks.PreToolUse |= map(select((.hooks // []) | length > 0))
       | (if ($broad_on | length) > 0 then
@@ -153,7 +131,6 @@ deploy() {
            .hooks.SessionStart += [{hooks: [{type: "command", command: $session_cmd}]}]
          else . end)
       | (if (.hooks.SessionStart | length) == 0 then del(.hooks.SessionStart) else . end)
-      | .statusLine = ((.statusLine // {}) + {type: "command", command: $statusline_cmd})
       | .attribution = ((.attribution // {}) + {sessionUrl: false})
       | .env //= {}
       | .env.CLAUDE_CODE_FORK_SUBAGENT //= "1"
