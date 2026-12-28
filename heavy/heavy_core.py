@@ -14,9 +14,7 @@ which `heavy_enforcer.py` finds, is counted with the CPUs it measures.
 
 A gated job that runs at more than twice its
 CPUs for a minute gets one log line and one
-message to its session. An ungated process that is a call of `run_heavy.py`,
-of a gate older than the daemon, is counted and is sent no message that says it runs
-outside the gate. A job whose footprint passes `SOFT_GIB` gets one log line and one message to its
+message to its session. A job whose footprint passes `SOFT_GIB` gets one log line and one message to its
 session, and one that passes `HARD_GIB` is killed with its processes, and its session is told. Where the
 memory pressure is critical, the largest job of a session is killed, as `heavy_enforcer.py` gives it.
 A gated job of need `now` that has run `LONG_NOW_SECONDS` seconds gets the need `soon`, one log line and one
@@ -41,7 +39,6 @@ from heavy_model import Job, Kind, Need
 from machine_readings import CRITICAL_PRESSURE, GIB, KIB, SWAP_IN_RATE
 from process_readings import NO_SESSION
 
-OUTSIDE_THE_GATE = frozenset({Reason.ADOPTED})
 COMMAND_CHARS = 300
 
 
@@ -335,12 +332,9 @@ class Core:
 
     def tell(self, job: Job, reason: Reason, text: str) -> bool:
         """Queue `text` for the session of `job` unless one went out for this job and reason,
-        or the text says the job runs outside the gate and the job is a call of `run_heavy.py`,
-        and say whether this is the first for them. Such a call runs under a gate older than
-        the daemon, so that text is false of it."""
+        and say whether this is the first for them."""
         first = self.notices.once(job.pid, job.start, reason)
-        false_of_gate_call = reason in OUTSIDE_THE_GATE and heavy_notices.is_gate_call(job.command)
-        if first and job.owner != NO_SESSION and not false_of_gate_call:
+        if first and job.owner != NO_SESSION:
             self.notices.add(job.owner, text)
         return first
 

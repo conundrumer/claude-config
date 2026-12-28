@@ -1,8 +1,15 @@
 #!/usr/bin/python3
-"""PreToolUse hook on Bash and Monitor: denies a call that runs a heavy
-command outside `run_heavy.py`, or inside it with a worker-count argument
-over its `--cpus`. The hook checks only a call whose working directory
-is in a project with a `.claude/heavy.json` (`heavy_project.py`).
+"""PreToolUse hook on Bash and Monitor: puts `run_heavy.py` before each heavy
+command of a call that runs outside it, and denies the call where it cannot, or
+where a command inside it has a worker-count argument over its `--cpus`. The hook
+checks only a call whose working directory is in a project with a
+`.claude/heavy.json` (`heavy_project.py`).
+
+A rewritten call goes through the session's permission checks as rewritten, since the
+hook gives no permission decision for it. The gate it adds declares the worker
+count of the command, or `REWRITE_CPUS`. The rewrite is used only where the check
+of the new command finds nothing to refuse and its words differ from the
+old ones by the gates alone (`rewritten`).
 
 The check reads each simple command of the call, and of the `-c` script of a
 `bash`, `sh` or `zsh` it runs, past environment assignments, wrappers such as
@@ -56,7 +63,10 @@ FORM = "$HOME/.claude/heavy/run_heavy.py [--cpus <n>] [--need now|soon|idle] <co
 SHELLS = frozenset({"bash", "sh", "zsh"})
 WORKER_OPTIONS = frozenset({"--workers", "--jobs", "--threads"})
 NOT_RUNS = frozenset({"--help", "--version"})
-GATE_OPTIONS = frozenset({"--cpus", "--gib", "--need", "--minutes", "--wait"})
+GATE_OPTIONS = frozenset({"--cpus", "--need"})
+GATE_PATH = "$HOME/.claude/heavy/run_heavy.py"
+REWRITE_CPUS = 4
+"""The `--cpus` of a gate the hook adds to a command that gives no worker count."""
 
 # Shell words.
 
@@ -79,9 +89,14 @@ backslash while the lexer reads, so a quoted operator character is part of a wor
 UNMASKED = str.maketrans({m: c for c, m in MASKED.items()})
 
 
+COMMENT = re.compile(QUOTED_OR_ESCAPED.pattern + r"|(?<![^\s;&|()])#[^\n]*", re.S)
+"""What `QUOTED_OR_ESCAPED` matches, or a comment, which ends before its newline."""
+
+
 def joined(command: str) -> str:
-    """`command` with each backslash before a newline outside quotes cut with that newline."""
-    return QUOTED_OR_ESCAPED.sub(lambda m: "" if m[0] == "\\\n" else m[0], command)
+    """`command` without its comments, and with each backslash before a newline outside quotes cut
+    with that newline."""
+    return COMMENT.sub(lambda m: "" if m[0] == "\\\n" or m[0][0] == "#" else m[0], command)
 
 
 def without_heredocs(command: str) -> str:
@@ -99,6 +114,7 @@ def segments(command: str) -> List[List[str]]:
     lexer = shlex.shlex(masked(joined(without_heredocs(command))), posix=True, punctuation_chars=OPERATORS)
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
+    lexer.commenters = ""
     out: List[List[str]] = []
     words: List[str] = []
     redirect = False
@@ -130,15 +146,15 @@ ASSIGNMENT = re.compile(r"^(\w+)=(.*)$", re.S)
 VARIABLE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
 
 
-def simple_commands(command: str) -> Iterator[List[str]]:
-    """The words of each simple command of `command`, past the keywords that open it, with the
+def simple_commands(command: str) -> Iterator[Tuple[int, List[str]]]:
+    """The index in `segments` and the words of each simple command of `command`, past the keywords that open it, with the
     values of the shell variables set before it put in place of their names."""
     values: Dict[str, str] = {}
 
     def expand(word: str) -> str:
         return VARIABLE.sub(lambda m: values.get(m.group(1) or m.group(2), m.group(0)), word)
 
-    for words in segments(command):
+    for n, words in enumerate(segments(command)):
         while words and words[0] in OPENERS:
             words.pop(0)
         if words and words[0] == "export":
@@ -149,7 +165,7 @@ def simple_commands(command: str) -> Iterator[List[str]]:
                 if m:
                     values[m.group(1)] = expand(m.group(2))
             continue
-        yield [expand(w) for w in words]
+        yield n, [expand(w) for w in words]
 
 
 WRAPPERS = {"timeout", "time", "nice", "env", "exec", "command", "sudo", "uv", "run", GATE}
@@ -358,22 +374,81 @@ def refusal(program: str, args: List[str], prefix: List[str], gate: Optional[Gat
 
 def refusals(command: str, outer: Optional[Gate], cwd: Path, programs: Heavy) -> Iterator[str]:
     """The reason to refuse each heavy command of `command`, which runs in `cwd` under `outer`."""
-    for words in simple_commands(command):
+    for _, reason in indexed_refusals(command, outer, cwd, programs):
+        yield reason
+
+
+def indexed_refusals(command: str, outer: Optional[Gate], cwd: Path,
+                     programs: Heavy) -> Iterator[Tuple[int, str]]:
+    """Each reason of `refusals`, with the index in `segments` of the simple command it is for."""
+    for n, words in simple_commands(command):
         program, args = segment_program(words)
         if program is None:
             continue
         prefix = words[:len(words) - len(args)]
         gate = narrowed(outer, gate_of(prefix))
         if program in SHELLS and prefix[-1:] == ["-c"] and args:
-            yield from refusals(args[0], gate, cwd, programs)
+            for reason in refusals(args[0], gate, cwd, programs):
+                yield n, reason
         else:
             reason = refusal(program, args, prefix, gate, command, cwd, programs)
             if reason is not None:
-                yield reason
+                yield n, reason
 
 
-def check(hook: Dict[str, Any]) -> Optional[str]:
-    """The reasons to deny the Bash or Monitor call of `hook`, or None."""
+# The rewrite.
+
+SHELL_WORDS = frozenset({"time", "exec", "command"})
+"""The wrappers that the shell itself runs, which a gate goes after."""
+
+
+def gate_index(words: List[str]) -> Optional[int]:
+    """The index in the simple command `words` that a gate goes at: past the keywords, assignments
+    and `SHELL_WORDS` that open it. None where `sudo` runs the command, which a gate cannot track."""
+    at = 0
+    while at < len(words) and (words[at] in OPENERS or words[at] in SHELL_WORDS or words[at] == "export"
+                               or ASSIGNMENT.match(words[at])):
+        at += 1
+    if at == len(words) or words[at].startswith("-") or any(Path(w).name == "sudo" for w in words[at:]):
+        return None
+    return at
+
+
+def gated_at(command: str, n: int, cpus: int) -> Optional[str]:
+    """`command` with a gate of `cpus` before simple command `n`, or None where no place in the text
+    changes the words of the command by that gate alone."""
+    before = segments(command)
+    at = gate_index(before[n])
+    if at is None:
+        return None
+    gate = [GATE_PATH, "--cpus", str(cpus)]
+    wanted = [*before[:n], [*before[n][:at], *gate, *before[n][at:]], *before[n + 1:]]
+    for place in re.finditer(r"(?<![^\s;&|()`])(?=[^\s;&|()<>])", command):
+        new = command[:place.start()] + " ".join(gate) + " " + command[place.start():]
+        if segments(new) == wanted:
+            return new
+    return None
+
+
+def rewritten(command: str, cwd: Path, programs: Heavy) -> Optional[str]:
+    """`command` with a gate before each heavy command that runs outside one, or None where the
+    result would still be refused."""
+    n = 0
+    while n < len(segments(command)):
+        words = segments(command)[n]
+        if any(at == n for at, _ in indexed_refusals(command, None, cwd, programs)):
+            if gate_of(words) is not None:
+                return None
+            new = gated_at(command, n, min(workers(*segment_program(words)) or REWRITE_CPUS, os.cpu_count() or 1))
+            if new is None:
+                return None
+            command = new
+        n += 1
+    return None if any(refusals(command, None, cwd, programs)) else command
+
+
+def answer(hook: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The hook's output for the Bash or Monitor call of `hook`, or None where the call stands."""
     if hook.get("tool_name") not in ("Bash", "Monitor"):
         return None
     command = (hook.get("tool_input") or {}).get("command")
@@ -384,18 +459,24 @@ def check(hook: Dict[str, Any]) -> Optional[str]:
         return None
     programs = heavy_project.heavy_programs(heavy_project.settings(str(cwd)))
     reasons = list(refusals(command, None, cwd, programs))
-    return "\n".join(reasons) if reasons else None
+    if not reasons:
+        return None
+    new = rewritten(command, cwd, programs)
+    if new is None:
+        return {"permissionDecision": "deny", "permissionDecisionReason": "\n".join(reasons)}
+    return {"updatedInput": {**hook["tool_input"], "command": new},
+            "additionalContext": f"The command was changed to `{new}`, since it holds a heavy command. "
+                                 f"To choose the CPUs or the need, write the gate yourself: `{FORM}`."}
 
 
 def main() -> int:
     try:
-        reason = check(json.loads(sys.stdin.read()))
+        output = answer(json.loads(sys.stdin.read()))
     except Exception as error:
         print(f"heavy_command_hook.py: allowed: the check failed: {type(error).__name__}: {error}", file=sys.stderr)
         return 0
-    if reason is not None:
-        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                 "permissionDecisionReason": reason}}))
+    if output is not None:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **output}}))
     return 0
 
 

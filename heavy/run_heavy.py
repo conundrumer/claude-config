@@ -8,7 +8,7 @@ Usage: $HOME/.claude/heavy/run_heavy.py [--cpus <n>] [--need now|soon|idle] <com
 
 `--cpus` is the processes or threads the command runs at once (default 1): the call tells the command
 to use that many, and the daemon tells the session where the command runs at more than twice
-that for a minute. `--gib`, `--minutes` and `--wait`, which older calls give, have no effect. `--need` is who waits on
+that for a minute. `--need` is who waits on
 the command's result (default `soon`), and sets the nice value of the command, which each process it starts
 inherits: `now` where someone waits before the next step can start, nice value 0; `soon` where the result
 feeds the next step and nothing sits idle for it, 5; `idle` where nothing waits on it, 15. A call that runs
@@ -79,8 +79,6 @@ NOT_FOUND = 127
 DEFAULT_NEED = Need.SOON
 QUEUE = "queue"
 NEED = "need"
-IGNORED = ("--gib", "--minutes", "--wait")
-"""The options that older calls give and that have no effect."""
 
 
 @dataclass(frozen=True)
@@ -107,7 +105,7 @@ def parse(argv: List[str]) -> Options:
     """The options given, and the command."""
     given: dict[str, str] = {}
     rest = list(argv)
-    while rest and rest[0].partition("=")[0] in ("--cpus", "--need", *IGNORED):
+    while rest and rest[0].partition("=")[0] in ("--cpus", "--need"):
         option, equals, value = rest.pop(0).partition("=")
         if not equals:
             if not rest:

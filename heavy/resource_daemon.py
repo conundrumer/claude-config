@@ -60,9 +60,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import heavy_protocol
 from heavy_core import Core, Demote, Effect, Log, Proc, Sample, Signal as SendSignal
 from heavy_model import Job, Kind, Need
-import heavy_legacy
 from heavy_notices import Reason, message_line
-from heavy_protocol import LEGACY_VERSION, VERSION, Refusal
+from heavy_protocol import VERSION, Refusal
 from machine_readings import PRESSURE_LEVELS, budget, counters, pressure_level
 from process_readings import NO_SESSION, harness_sessions, owners, process_started, rows, usage
 
@@ -270,8 +269,8 @@ class Daemon:
         found = harness_sessions() or self.claude
         return owners(table, found).get(pid, NO_SESSION)
 
-    def acquire(self, request: Dict[str, Any], now: float) -> int:
-        """Record the call of `request` as a gated job, and return the CPUs it declares."""
+    def acquire(self, request: Dict[str, Any], now: float) -> None:
+        """Record the call of `request` as a gated job."""
         pid = request["pid"]
         started = process_started(pid)
         if started is None:
@@ -285,7 +284,6 @@ class Daemon:
                                    request["command"], now))
         self.last_active = now
         self.dirty = True
-        return cpus
 
     def renice(self, job: Job, need: Need) -> int:
         """Give each process of `job` that still has its recorded start the nice value of `need`, or
@@ -305,14 +303,6 @@ class Daemon:
             except OSError as error:
                 self.log("nice-failed", {"pid": pid, "need": need.value, "error": repr(error)})
         return changed
-
-    def renice_call(self, pid: int, need: Need) -> None:
-        """Give the process of a legacy call, which sets no nice value of its own, the nice value of
-        `need` by the rule `run_heavy.set_nice` applies. Raise `Refusal` where the system refuses it."""
-        try:
-            raise_nice(pid, need)
-        except OSError as error:
-            raise Refusal(f"the system refuses nice value {need.nice} for pid {pid}: {error.strerror}")
 
     def change_need(self, request: Dict[str, Any]) -> Tuple[Need, int]:
         """Give the job of `request` its need, and return it with the processes left at its nice value or higher."""
@@ -335,22 +325,16 @@ class Daemon:
         try:
             request = json.loads(text)
             version = request.get("version")
-            if version not in (VERSION, LEGACY_VERSION):
-                raise Refusal(f"the daemon speaks protocols {LEGACY_VERSION} and {VERSION}, this call {version}")
-            legacy = version == LEGACY_VERSION
+            if version != VERSION:
+                raise Refusal(f"the daemon speaks protocol {VERSION}, this call {version}")
             if request.get("op") == "queue":
-                registry = self.registry(now)
-                client.send({"status": "queue", "registry": heavy_legacy.registry(registry) if legacy else registry})
+                client.send({"status": "queue", "registry": self.registry(now)})
             elif request.get("op") == "acquire":
-                cpus = self.acquire(heavy_legacy.current(request) if legacy else request, now)
-                if legacy:
-                    self.renice_call(request["pid"], Need(request["need"]))
-                for reply in heavy_legacy.granted(cpus) if legacy else [{"status": "granted"}]:
-                    client.send(reply)
+                self.acquire(request, now)
+                client.send({"status": "granted"})
             elif request.get("op") == "need":
                 need, processes = self.change_need(request)
-                client.send(heavy_legacy.changed(need.value) if legacy else
-                            {"status": "changed", "need": need.value, "processes": processes})
+                client.send({"status": "changed", "need": need.value, "processes": processes})
             else:
                 raise Refusal(f"no operation {request.get('op')!r}")
         except Refusal as refusal:

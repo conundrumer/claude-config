@@ -6,9 +6,7 @@ The daemon listens on a Unix socket, `daemon.sock` under the directory
 `CLAUDE_HEAVY_DIR` gives (`~/.cache/claude-heavy` where it is not set; a daemon of the directory
 `CLAUDE_HEAVY_DIR` gives is `private`), or
 `/tmp/claude-heavy-<hash of the directory>.sock` where that path is too long for a
-socket. A client sends one line of JSON and reads one line of JSON. A call of version
-`LEGACY_VERSION` sends the fields `gib`, `minutes`, `wait` and `since` as well, and reads the lines that
-`heavy_legacy.py` gives; the daemon gives its process the nice value of its need, as that call sets none.
+socket. A client sends one line of JSON and reads one line of JSON.
 
     {"op": "acquire", "version": <int>, "pid": <int>, "cpus": <int>, "need": "now"|"soon"|"idle",
      "command": <text>}
@@ -44,8 +42,6 @@ from typing import Any, Dict, Optional
 VERSION = 2
 DEFAULT_CPUS = 1
 """The CPUs of a call that gives no `--cpus`."""
-LEGACY_VERSION = 1
-"""The version of the protocol before this one, which the daemon still serves."""
 DIR_ENV = "CLAUDE_HEAVY_DIR"
 SOCKS_ENV = "CLAUDE_HEAVY_SOCKS"
 SOCKS = "/tmp/cc-socks"

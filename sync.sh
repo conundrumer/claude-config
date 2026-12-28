@@ -1,9 +1,23 @@
 #!/usr/bin/env bash
 # description: Deploys this repo into the Claude config dirs and patches their settings.json.
+#
+# Usage: ./sync.sh [--heavy]
+#   --heavy  install the resource daemon and its hooks (heavy/). Where they are installed, each sync updates them.
+#            To uninstall, delete ~/.claude/heavy/ and sync.
 
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Set where the resource daemon and its hooks are to be deployed, else empty.
+HEAVY=
+[ -e "$HOME/.claude/heavy/run_heavy.py" ] && HEAVY=1
+for arg in "$@"; do
+  case "$arg" in
+    --heavy) HEAVY=1 ;;
+    *) echo "sync.sh: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
 # Config dirs to deploy to. Alt dirs are used via CLAUDE_CONFIG_DIR; the
 # deployed commands still run the scripts under ~/.claude/scripts.
 TARGETS=("$HOME/.claude" "$HOME/.claude-console")
@@ -94,7 +108,7 @@ deploy() {
   BROAD_MARKER="claude-config:no-broad-search"
   BROAD_CMD="bash ~/.claude/scripts/no-broad-search.sh # $BROAD_MARKER"
   # PreToolUse gate on heavy commands run outside run_heavy.py. See heavy/heavy_command_hook.py.
-  HEAVY_HOOK=1
+  HEAVY_HOOK=$HEAVY
   HEAVY_MARKER="claude-config:heavy-command"
   HEAVY_CMD="/usr/bin/python3 ~/.claude/heavy/heavy_command_hook.py # $HEAVY_MARKER"
   # PreCompact instructions for the compaction summarizer. See scripts/compact-instructions.sh.
@@ -106,7 +120,7 @@ deploy() {
   SESSION_MARKER="claude-config:session-interaction"
   SESSION_CMD="bash ~/.claude/scripts/session-interaction.sh # $SESSION_MARKER"
   # SessionStart hook that starts the resource daemon where none runs. See heavy/start_daemon.py.
-  DAEMON_HOOK=1
+  DAEMON_HOOK=$HEAVY
   DAEMON_MARKER="claude-config:resource-daemon"
   DAEMON_CMD="/usr/bin/python3 ~/.claude/heavy/start_daemon.py # $DAEMON_MARKER"
   MOD_DIRS=()
@@ -180,9 +194,11 @@ deploy() {
 
 # The resource daemon and its client deploy to ~/.claude/heavy/ alone: every
 # session calls that one copy, so the machine runs one daemon.
-mkdir -p "$HOME/.claude/heavy"
-rsync -av --delete --exclude __pycache__ "$REPO_DIR/heavy/" "$HOME/.claude/heavy/"
-chmod +x "$HOME/.claude/heavy/run_heavy.py" "$HOME/.claude/heavy/heavy_command_hook.py" "$HOME/.claude/heavy/start_daemon.py"
+if [ -n "$HEAVY" ]; then
+  mkdir -p "$HOME/.claude/heavy"
+  rsync -av --delete --exclude __pycache__ "$REPO_DIR/heavy/" "$HOME/.claude/heavy/"
+  chmod +x "$HOME/.claude/heavy/run_heavy.py" "$HOME/.claude/heavy/heavy_command_hook.py" "$HOME/.claude/heavy/start_daemon.py"
+fi
 
 for target in "${TARGETS[@]}"; do
   deploy "$target"
